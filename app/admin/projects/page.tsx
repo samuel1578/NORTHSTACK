@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { AdminHeader, AdminShell } from '@/components/admin/admin-shell'
-import { adminProjects } from '@/lib/data'
+import { adminProjects, deliveryLabels, projectGroups } from '@/lib/data'
+
+const groupLabels = Object.fromEntries(projectGroups.map((group) => [group.value, group.label])) as Record<string, string>
 
 export default function Projects() {
   return (
@@ -19,10 +21,11 @@ export default function Projects() {
           <tr>
             <th>Archive</th>
             <th>Project</th>
-            <th>Year</th>
+            <th>Period</th>
+            <th>Group</th>
+            <th>Delivery</th>
             <th>Status</th>
             <th>Featured</th>
-            <th>Updated</th>
           </tr>
         </thead>
         <tbody>
@@ -32,10 +35,11 @@ export default function Projects() {
               <td>
                 <Link href={`/admin/projects/${project.id}`}>{project.title}</Link>
               </td>
-              <td>{project.year}</td>
+              <td>{project.period}</td>
+              <td>{groupLabels[project.group]}</td>
+              <td>{deliveryLabels[project.delivery]}</td>
               <td>{project.status}</td>
               <td>{project.featured ? 'Yes' : 'No'}</td>
-              <td>{project.updated}</td>
             </tr>
           ))}
         </tbody>

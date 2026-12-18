@@ -38,12 +38,14 @@ export default async function Editor({ params }: Props) {
         <h2>General</h2>
         <div className="admin-editor-grid">
           <Field label="Project name" value={project.title} />
+          <Field label="Client" value={project.client} />
           <Field label="Archive code" value={project.archiveCode} />
           <Field label="Slug" value={project.slug} />
-          <Field label="Year" value={String(project.year)} />
-          <Field label="Category" value={project.category} />
-          <Field label="Tagline" value={project.tagline} />
-          <Field label="Summary" value={project.summary} full area />
+          <Field label="Sector" value={project.sector} />
+          <Field label="Location" value={project.location ?? ''} />
+          <Field label="Period" value={project.period} />
+          <Field label="Live URL" type="url" value={project.url ?? ''} />
+          <Field label="One-liner" value={project.oneLiner} full area />
         </div>
       </div>
 
@@ -65,8 +67,8 @@ export default async function Editor({ params }: Props) {
         <h2>SEO</h2>
         <div className="admin-editor-grid">
           <Field label="SEO title" value={`${project.title} — ${site.name}`} />
-          <Field label="OG image" value="/media/cover.png" />
-          <Field label="Meta description" value={project.summary} full area />
+          <Field label="OG image" value={project.assets.cover ?? ''} />
+          <Field label="Meta description" value={project.oneLiner} full area />
         </div>
       </div>
     </AdminShell>

@@ -1,9 +1,20 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import type { CSSProperties, ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { ArchiveFooter, ArchiveNav } from '@/components/public/archive-shell'
-import { getNextPublishedProject, getPublishedProject, getPublishedProjects, projectArt } from '@/lib/data'
+import { CaseGallery } from '@/components/public/case-gallery'
+import { ProjectCover } from '@/components/public/project-cover'
+import { accentVars } from '@/lib/color'
+import {
+  deliveryLabels,
+  displayDomain,
+  getNextPublishedProject,
+  getPublishedProject,
+  getPublishedProjects,
+  type Project,
+} from '@/lib/data'
 import { pageMetadata } from '@/lib/site'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -19,111 +30,150 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const project = getPublishedProject(slug)
   if (!project) return {}
-  return pageMetadata({ title: project.title, description: project.summary, path: `/work/${project.slug}` })
+  const { cover, coverWidth, coverHeight } = project.assets
+  return pageMetadata({
+    title: project.title,
+    description: project.oneLiner,
+    path: `/work/${project.slug}`,
+    image: cover ? { url: cover, width: coverWidth, height: coverHeight, alt: `${project.title}, ${project.sector}` } : undefined,
+  })
 }
 
-const systemLayers = [
-  { label: 'Core', name: 'Experience', accent: true },
-  { label: 'Layer 01', name: 'Content' },
-  { label: 'Layer 02', name: 'Commerce' },
-  { label: 'Layer 03', name: 'Data' },
-]
+type Section = { key: string; title: string; body: ReactNode }
+
+/** Sections in page order. Empty data hides a section; numbering is applied after, so there are no gaps. */
+function buildSections(project: Project): Section[] {
+  const sections: Array<Section | null> = [
+    project.delivered.length > 0
+      ? {
+          key: 'delivered',
+          title: 'What we delivered',
+          body: (
+            <div className="case-delivered">
+              {project.delivered.map((item) => (
+                <div className="case-delivered-item" key={item.label}>
+                  <span className="mono case-delivered-label">{item.label}</span>
+                  <p>{item.detail}</p>
+                </div>
+              ))}
+            </div>
+          ),
+        }
+      : null,
+    project.stack.length > 0 || project.howNotes.length > 0
+      ? {
+          key: 'how',
+          title: 'How we built it',
+          body: (
+            <>
+              {project.stack.length > 0 && (
+                <ul className="tag-list case-stack" aria-label="Stack">
+                  {project.stack.map((item) => (
+                    <li className="mono tag-chip" key={item}>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {project.howNotes.length > 0 && (
+                <ol className="case-notes">
+                  {project.howNotes.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ol>
+              )}
+            </>
+          ),
+        }
+      : null,
+    project.proof.length > 0
+      ? {
+          key: 'proof',
+          title: 'Proof',
+          body: (
+            <dl className="case-proof">
+              {project.proof.map((item) => (
+                <div className="case-proof-tile" key={`${item.value}-${item.label}`}>
+                  <dt className="mono">{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ),
+        }
+      : null,
+    project.assets.shots.length > 0
+      ? { key: 'gallery', title: 'Gallery', body: <CaseGallery title={project.title} shots={project.assets.shots} /> }
+      : null,
+    project.delivery === 'live' && project.url
+      ? {
+          key: 'visit',
+          title: 'Visit site',
+          body: (
+            <a className="btn-link case-visit" href={project.url} target="_blank" rel="noopener noreferrer">
+              Visit {displayDomain(project.url)} ↗
+            </a>
+          ),
+        }
+      : null,
+  ]
+  return sections.filter((section): section is Section => section !== null)
+}
+
+/** Longest word in the title, so the display type can scale down to keep it on one line. */
+const longestWord = (title: string) => Math.max(...title.split(/\s+/).map((word) => word.length))
 
 export default async function CaseStudy({ params }: Props) {
   const { slug } = await params
   const project = getPublishedProject(slug)
   if (!project) notFound()
   const next = getNextPublishedProject(slug)
+  const sections = buildSections(project)
+
+  const meta: Array<[string, string]> = [
+    ['Client', project.client],
+    ['Sector', project.sector],
+    ['Period', project.period],
+    ['Status', deliveryLabels[project.delivery]],
+    ...(project.location ? ([['Location', project.location]] as Array<[string, string]>) : []),
+  ]
 
   return (
     <>
       <ArchiveNav />
-      <main id="main" tabIndex={-1} className="page-frame">
+      <main id="main" tabIndex={-1} className="page-frame case-study" style={accentVars(project.accent)}>
         <section className="case-hero">
-          <span className="mono accent-text">{project.archiveCode} / System record</span>
-          <h1>{project.title}</h1>
-          <div className="case-meta">
-            <div>
-              <span>Category</span>
-              <b>{project.category}</b>
-            </div>
-            <div>
-              <span>Year</span>
-              <b>{project.year}</b>
-            </div>
-            <div>
-              <span>Roles</span>
-              <b>{project.roles.join(' / ')}</b>
-            </div>
-            <div>
-              <span>Technologies</span>
-              <b>{project.technologies.join(' / ')}</b>
-            </div>
-          </div>
-          <div className="case-art art-large" style={projectArt(project.coverImage)} />
+          <span className="mono case-eyebrow">
+            <span className="accent-dot" aria-hidden="true" />
+            {project.archiveCode} / System record
+          </span>
+          <h1 style={{ '--title-chars': longestWord(project.title) } as CSSProperties}>{project.title}</h1>
+          <p className="case-one-liner">{project.oneLiner}</p>
+          <dl className="case-meta">
+            {meta.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <ProjectCover project={project} priority natural className="case-cover" />
         </section>
 
         <div className="case-content">
-          <section>
-            <span className="mono">01 / Project overview</span>
-            <h2>{project.tagline}</h2>
-            <p>{project.summary}</p>
-          </section>
-
-          <section>
-            <span className="mono">02 / The problem</span>
-            <h2>A clearer way through complexity.</h2>
-            <p>
-              The challenge was to make a high-consideration experience feel immediate without flattening the nuance
-              behind it. We mapped the system, found its moments of friction, and built a visual language that could
-              hold both confidence and curiosity.
-            </p>
-          </section>
-
-          <section>
-            <span className="mono">03 / The system</span>
-            <h2>One connected record.</h2>
-            <div className="map-grid">
-              {systemLayers.map((layer) => (
-                <div className={layer.accent ? 'map-node accent' : 'map-node'} key={layer.label}>
-                  <span>{layer.label}</span>
-                  <strong>{layer.name}</strong>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <span className="mono">04 / The experience</span>
-            <h2>Designed in sequences.</h2>
-            <div className="case-grid">
-              <div className="art-large" style={projectArt(project.coverImage)} />
-              <div className="art-large case-art-offset" style={projectArt(project.coverImage)} />
-            </div>
-          </section>
-
-          <section>
-            <span className="mono">05 / The engineering</span>
-            <h2>Quietly capable.</h2>
-            <p>
-              We chose tools that keep the experience fast, maintainable, and ready for what comes next. The result is a
-              system that feels considered at the surface and dependable underneath.
-            </p>
-          </section>
-
-          <section>
-            <span className="mono">06 / Outcome</span>
-            <h2>Features shipped. Room to grow.</h2>
-            <p>
-              Every decision created a foundation for the next one: a flexible content model, a clearer editorial
-              rhythm, and interfaces that invite people to keep moving.
-            </p>
-          </section>
+          {sections.map((section, index) => (
+            <section key={section.key} aria-labelledby={`section-${section.key}`}>
+              <span className="mono case-eyebrow">{String(index + 1).padStart(2, '0')}</span>
+              <h2 id={`section-${section.key}`}>{section.title}</h2>
+              {section.body}
+            </section>
+          ))}
 
           {next && (
-            <section className="next-project">
+            <section className="next-project" style={accentVars(next.accent)}>
               <span className="mono">Next record / {next.archiveCode}</span>
-              <Link href={`/work/${next.slug}`}>
+              <Link href={`/work/${next.slug}`} className="next-project-link">
+                <ProjectCover project={next} natural decorative className="next-project-cover" />
                 <h2>
                   {next.title} <ArrowUpRight size={38} aria-hidden="true" />
                 </h2>

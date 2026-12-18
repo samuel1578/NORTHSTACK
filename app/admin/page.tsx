@@ -31,7 +31,7 @@ export default function Admin() {
               <th>Archive</th>
               <th>Project</th>
               <th>Status</th>
-              <th>Updated</th>
+              <th>Period</th>
             </tr>
           </thead>
           <tbody>
@@ -42,7 +42,7 @@ export default function Admin() {
                   <Link href={`/admin/projects/${project.id}`}>{project.title}</Link>
                 </td>
                 <td>{project.status}</td>
-                <td>{project.updated}</td>
+                <td>{project.period}</td>
               </tr>
             ))}
           </tbody>

@@ -81,12 +81,30 @@ export const openGraphDefaults = {
   locale: 'en_GH',
 } as const
 
+export type MetadataImage = { url: string; width?: number; height?: number; alt?: string }
+
 /** Per-page metadata. The root title template appends the site name to `title`. */
-export function pageMetadata({ title, description, path }: { title: string; description: string; path: string }): Metadata {
+export function pageMetadata({
+  title,
+  description,
+  path,
+  image,
+}: {
+  title: string
+  description: string
+  path: string
+  image?: MetadataImage
+}): Metadata {
   return {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { ...openGraphDefaults, title: `${title} — ${site.name}`, description, url: path },
+    openGraph: {
+      ...openGraphDefaults,
+      title: `${title} — ${site.name}`,
+      description,
+      url: path,
+      ...(image ? { images: [image] } : {}),
+    },
   }
 }

@@ -1,8 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from 'react'
-import { cx, projectArt, type Project } from '@/lib/data'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { cx, deliveryLabels, type Project } from '@/lib/data'
+import { FINE_POINTER, REDUCED_MOTION, useMediaQuery } from '@/lib/use-media-query'
+import { ProjectCover } from './project-cover'
 
 type HeadingLevel = 'h2' | 'h3'
 
@@ -16,31 +18,19 @@ const PREVIEW_EDGE = 16
 const PREVIEW_EASE = 0.18
 const SETTLE_PX = 0.1
 
-/* ---------- Media queries ---------- */
-
-function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const list = window.matchMedia(query)
-      list.addEventListener('change', onChange)
-      return () => list.removeEventListener('change', onChange)
-    },
-    () => window.matchMedia(query).matches,
-    () => false,
-  )
-}
-
-const FINE_POINTER = '(hover: hover) and (pointer: fine)'
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
-
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const pad = (n: number) => String(n).padStart(2, '0')
-const cardLabel = (project: Project) => `${project.title}, ${project.category}, ${project.year}`
+const cardLabel = (project: Project) => `${project.title}, ${project.sector}, ${project.period}`
+const accentStyle = (project: Project) => ({ '--project-accent': project.accent }) as CSSProperties
+/** Stack items shown in the compact reel panel. */
+const REEL_STACK_ITEMS = 4
 
 /* ---------- Desktop: rows + cursor preview ---------- */
 
 function DesktopIndex({ projects, Heading }: { projects: Project[]; Heading: HeadingLevel }) {
   const [hovered, setHovered] = useState<string | null>(null)
+  // Cover layers mount on the first hover, so the preview's images aren't fetched for visitors who never hover.
+  const [armed, setArmed] = useState(false)
   const finePointer = useMediaQuery(FINE_POINTER)
   const reducedMotion = useMediaQuery(REDUCED_MOTION)
 
@@ -116,27 +106,31 @@ function DesktopIndex({ projects, Heading }: { projects: Project[]; Heading: Hea
           className={cx('project-row', hovered === project.id && 'is-hovered')}
           key={project.id}
           href={`/work/${project.slug}`}
+          style={accentStyle(project)}
           onPointerEnter={(event) => {
-            if (event.pointerType !== 'touch') setHovered(project.id)
+            if (event.pointerType === 'touch') return
+            setHovered(project.id)
+            setArmed(true)
           }}
         >
-          <span className="code">{project.archiveCode}</span>
+          <span className="code">
+            <span className="accent-dot" aria-hidden="true" />
+            {project.archiveCode}
+          </span>
           <Heading className="project-row-title">{project.title}</Heading>
-          <span className="category">{project.category}</span>
-          <span className="year">{project.year}</span>
+          <span className="category">{project.sector}</span>
+          <span className="year">{project.period}</span>
         </Link>
       ))}
 
       {finePointer && (
         <div ref={preview} className="cursor-preview" data-visible={active ? 'true' : 'false'} aria-hidden="true">
-          {projects.map((project) => (
-            <div
-              key={project.id}
-              className="cursor-preview-art"
-              data-active={project.id === hovered ? 'true' : 'false'}
-              style={projectArt(project.coverImage)}
-            />
-          ))}
+          {armed &&
+            projects.map((project) => (
+              <div key={project.id} className="cursor-preview-art" data-active={project.id === hovered ? 'true' : 'false'}>
+                <ProjectCover project={project} active={project.id === hovered} />
+              </div>
+            ))}
           <span className="mono cursor-preview-label">{active ? `${active.archiveCode} / Open record` : ''}</span>
         </div>
       )}
@@ -148,22 +142,40 @@ function DesktopIndex({ projects, Heading }: { projects: Project[]; Heading: Hea
 
 function ReelRecord({ project, Heading }: { project: Project; Heading: HeadingLevel }) {
   return (
-    <div className="reel-record">
-      <span className="mono reel-code">{project.archiveCode}</span>
+    <div className="reel-record" style={accentStyle(project)}>
+      <span className="mono reel-code">
+        <span className="accent-dot" aria-hidden="true" />
+        {project.archiveCode}
+      </span>
       <Heading className="reel-title">{project.title}</Heading>
-      {project.tagline && <p className="reel-tagline">{project.tagline}</p>}
+      <p className="reel-tagline">{project.oneLiner}</p>
+      {project.tags.length > 0 && (
+        <ul className="tag-list" aria-label="Tags">
+          {project.tags.map((tag) => (
+            <li className="mono tag-chip" key={tag}>
+              {tag}
+            </li>
+          ))}
+        </ul>
+      )}
       <dl className="reel-meta">
         <div>
-          <dt>Type</dt>
-          <dd>{project.category}</dd>
+          <dt>Client</dt>
+          <dd>{project.client}</dd>
         </div>
         <div>
-          <dt>Year</dt>
-          <dd>{project.year}</dd>
+          <dt>Period</dt>
+          <dd>{project.period}</dd>
         </div>
+        {project.stack.length > 0 && (
+          <div>
+            <dt>Stack</dt>
+            <dd>{project.stack.slice(0, REEL_STACK_ITEMS).join(' / ')}</dd>
+          </div>
+        )}
         <div>
-          <dt>Stack</dt>
-          <dd>{project.technologies.join(' / ')}</dd>
+          <dt>Status</dt>
+          <dd>{deliveryLabels[project.delivery]}</dd>
         </div>
       </dl>
       <Link href={`/work/${project.slug}`} className="btn-link reel-cta">
@@ -182,8 +194,9 @@ function ReelSingle({ project, Heading }: { project: Project; Heading: HeadingLe
           className="reel-card"
           data-active="true"
           aria-label={cardLabel(project)}
-          style={projectArt(project.coverImage)}
-        />
+        >
+          <ProjectCover project={project} active />
+        </Link>
         <div className="reel-info">
           <div className="reel-counter mono" aria-hidden="true">
             <span>01</span>
@@ -280,9 +293,10 @@ function Reel({ projects, Heading }: { projects: Project[]; Heading: HeadingLeve
                 className="reel-card"
                 data-active={index === active ? 'true' : 'false'}
                 aria-label={cardLabel(item)}
-                style={projectArt(item.coverImage)}
                 onFocus={() => focusCard(index)}
-              />
+              >
+                <ProjectCover project={item} active={index === active} />
+              </Link>
             ))}
           </div>
         </div>

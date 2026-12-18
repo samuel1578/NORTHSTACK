@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AdminHeader, AdminShell, Field } from '@/components/admin/admin-shell'
-import { getFeaturedProjects, taxonomy } from '@/lib/data'
+import { adminProjects, getFeaturedProjects, taxonomy } from '@/lib/data'
 import { site } from '@/lib/site'
 
 type Props = { params: Promise<{ section: string }> }
@@ -29,12 +29,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return isSection(section) ? { title: sections[section] } : {}
 }
 
-const mediaAssets = [
-  { kind: 'pleasure', color: '#7f9557' },
-  { kind: 'hammah', color: '#a55c67' },
-  { kind: 'brytwin', color: '#6684b7' },
-  { kind: 'experiment', color: '#8a64a1' },
-]
+/** Every cover in the archive, as the media library would list them. */
+const mediaAssets = adminProjects.flatMap((project) => {
+  const { cover, coverWidth, coverHeight } = project.assets
+  return cover ? [{ id: project.id, src: cover, title: project.title, width: coverWidth, height: coverHeight }] : []
+})
 
 function TaxonomyPanel() {
   return (
@@ -66,11 +65,13 @@ function MediaPanel() {
         </button>
       </div>
       <div className="case-grid media-grid">
-        {mediaAssets.map((asset, index) => (
-          <div className="media-asset" key={asset.kind}>
-            <div className="project-art" style={{ background: asset.color }} />
-            <span className="mono">asset-0{index + 1}.png / 1600 × 1000</span>
-          </div>
+        {mediaAssets.map((asset) => (
+          <figure className="media-asset" key={asset.id}>
+            <img src={asset.src} width={asset.width} height={asset.height} alt={asset.title} loading="lazy" decoding="async" />
+            <figcaption className="mono">
+              {asset.src} / {asset.width} × {asset.height}
+            </figcaption>
+          </figure>
         ))}
       </div>
     </>
