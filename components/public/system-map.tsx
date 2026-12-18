@@ -54,11 +54,11 @@ const DRAW_STAGGER_MS = 70
 /** Explanation card: delay before it first appears, and before it hides after the pointer leaves all nodes. */
 const CARD_SHOW_MS = 120
 const CARD_HIDE_MS = 150
-/** Card distance from its node, and from the container edges (px). */
-const CARD_GAP = 14
+/** Card gap from the drawing, distance from the container edges, and its width range (px). */
+const CARD_GAP = 16
 const CARD_EDGE = 12
-/** Projects in the bottom 35% of the map open their card above the label. */
-const CARD_FLIP_Y = VIEW_H * 0.65
+const CARD_MIN_W = 240
+const CARD_MAX_W = 320
 const CARD_STACK_ITEMS = 4
 const CARD_TITLES = 2
 
@@ -317,14 +317,16 @@ function Constellation({ map, projects }: { map: SystemMapData; projects: Map<st
     router.push(href)
   }
 
-  /* ---------- Card position: anchored to its node, clamped inside the stage ---------- */
+  /* ---------- Card position: in the free space beside the map, never over the drawing ---------- */
 
   const placeCard = useCallback(() => {
     const stageEl = stage.current
     const svgEl = svg.current
     const cardEl = card.current
     const node = cardNode ? byId.get(cardNode) : undefined
-    if (!stageEl || !svgEl || !cardEl || !node) return
+    const capLayer = layers.current.capability
+    const techLayer = layers.current.technology
+    if (!stageEl || !svgEl || !cardEl || !node || !capLayer || !techLayer) return
     const ctm = svgEl.getScreenCTM()
     if (!ctm) return
     const stageRect = stageEl.getBoundingClientRect()
@@ -332,31 +334,42 @@ function Constellation({ map, projects }: { map: SystemMapData; projects: Map<st
       const p = new DOMPoint(x, y).matrixTransform(ctm)
       return { x: p.x - stageRect.left, y: p.y - stageRect.top }
     }
-    const w = cardEl.offsetWidth
+    const stageW = stageEl.clientWidth
+
+    // Free space between the stage edges and the outermost drawn labels.
+    const capBox = capLayer.getBBox()
+    const techBox = techLayer.getBBox()
+    const freeLeft = toStage(capBox.x, 0).x - CARD_GAP - CARD_EDGE
+    const freeRight = stageW - toStage(techBox.x + techBox.width, 0).x - CARD_GAP - CARD_EDGE
+    const fits = (free: number) => free >= CARD_MIN_W
+
+    // Capabilities open on the far left, technologies on the far right, projects on the roomier side.
+    // If that side is too narrow, use the other side when it fits; otherwise lay the card over the column on
+    // the far side, which is always dimmed while a capability or technology is highlighted.
+    const preferred: 'left' | 'right' =
+      node.kind === 'capability' ? 'left' : node.kind === 'technology' ? 'right' : freeLeft > freeRight ? 'left' : 'right'
+    const other = preferred === 'left' ? 'right' : 'left'
+    const freeOf = (side: 'left' | 'right') => (side === 'left' ? freeLeft : freeRight)
+    const side = fits(freeOf(preferred))
+      ? preferred
+      : fits(freeOf(other))
+        ? other
+        : node.kind === 'project'
+          ? preferred
+          : other
+
+    const w = Math.round(Math.max(CARD_MIN_W, Math.min(CARD_MAX_W, freeOf(side), stageW - CARD_EDGE * 2)))
+    cardEl.style.width = `${w}px`
     const h = cardEl.offsetHeight
+
+    // Vertically centred on its node.
     const { points, boxes } = layoutRef.current
-    let left: number
-    let top: number
-
-    if (node.kind === 'project') {
-      // Below the title, centred; above it in the bottom 35% of the map.
-      const box = boxes.get(node.id)!
-      const above = toStage((box.left + box.right) / 2, box.y - PROJECT_FONT * 0.75)
-      const below = toStage((box.left + box.right) / 2, box.y + PROJECT_FONT * 0.75)
-      left = below.x - w / 2
-      top = box.y > CARD_FLIP_Y ? above.y - CARD_GAP - h : below.y + CARD_GAP
-    } else {
-      // Capability labels end at their pin, so the card opens right of the pin; technology labels start at it.
-      const pin = points.get(node.id)!
-      const anchor = toStage(node.kind === 'capability' ? pin.x + PIN_R : pin.x - PIN_R, pin.y)
-      left = node.kind === 'capability' ? anchor.x + CARD_GAP : anchor.x - CARD_GAP - w
-      top = anchor.y - h / 2
-    }
-
-    const maxLeft = stageEl.clientWidth - w - CARD_EDGE
+    const y = node.kind === 'project' ? boxes.get(node.id)!.y : points.get(node.id)!.y
+    const anchorY = toStage(0, y).y
+    const left = side === 'left' ? CARD_EDGE : stageW - w - CARD_EDGE
     const maxTop = stageEl.clientHeight - h - CARD_EDGE
-    cardEl.style.left = `${Math.round(Math.max(CARD_EDGE, Math.min(maxLeft, left)))}px`
-    cardEl.style.top = `${Math.round(Math.max(CARD_EDGE, Math.min(maxTop, top)))}px`
+    cardEl.style.left = `${Math.round(left)}px`
+    cardEl.style.top = `${Math.round(Math.max(CARD_EDGE, Math.min(maxTop, anchorY - h / 2)))}px`
   }, [cardNode, byId])
 
   useLayoutEffect(() => {

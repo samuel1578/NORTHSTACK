@@ -247,7 +247,8 @@ button { color:inherit; font:inherit; }
 
 /* ---------- System map (Sprint 8, home) ---------- */
 .smap-footnote { margin:22px 0 0; color:var(--muted); }
-.smap-stage { position:relative; }
+/* Side gutters for the explanation card, reserved once the column is wide enough to spare them. */
+.smap-stage { position:relative; padding-inline:clamp(0px, calc((100% - 960px) / 2), 280px); }
 /* Fits the viewport with its kicker: height capped, width follows the 1200×680 viewBox, centred. */
 .smap-svg { display:block; margin:0 auto; width:min(100%, calc((100vh - var(--header-h) - 140px) * 1200 / 680)); max-height:calc(100vh - var(--header-h) - 140px); height:auto; overflow:visible; }
 .smap-edge { fill:none; stroke:var(--line); stroke-width:1; transition:opacity .25s ease, stroke .25s ease, stroke-width .25s ease; }
@@ -276,7 +277,7 @@ button { color:inherit; font:inherit; }
 .smap-hint { margin:14px 0 0; text-align:center; color:var(--muted); transition:opacity .25s ease; }
 .smap-hint[data-hidden='true'] { opacity:0; }
 /* Explanation card: absolutely placed inside .smap-stage by JS, never catches the pointer. */
-.smap-card { position:absolute; z-index:5; left:0; top:0; width:min(336px, calc(100% - 24px)); padding:16px 18px; background:var(--bg); border:1px solid var(--line); border-top:2px solid var(--card-accent, var(--fg)); pointer-events:none; opacity:0; visibility:hidden; transform:translateY(4px); transition:opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
+.smap-card { position:absolute; z-index:5; left:0; top:0; width:320px; padding:16px 18px; background:var(--bg); border:1px solid var(--line); border-top:2px solid var(--card-accent, var(--fg)); pointer-events:none; opacity:0; visibility:hidden; transform:translateY(4px); transition:opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
 .smap-card[data-open='true'] { opacity:1; visibility:visible; transform:none; transition:opacity .18s ease, transform .18s ease, visibility 0s; }
 .smap-card-eyebrow { margin:0 0 10px; color:var(--muted); }
 .smap-card-title { margin:0 0 10px; font-size:1.25rem; line-height:1.05; letter-spacing:-.03em; font-weight:500; text-transform:uppercase; }
