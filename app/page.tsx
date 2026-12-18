@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowDown } from 'lucide-react'
 import { ArchiveFooter, ArchiveNav } from '@/components/public/archive-shell'
 import { ProjectIndex } from '@/components/public/project-index'
+import { RevealMask, revealDelay } from '@/components/public/reveal'
 import { capabilities, getFeaturedProjects } from '@/lib/data'
 
 const systemMap: { label: string; name: string; accent?: boolean }[] = [
@@ -13,6 +14,11 @@ const systemMap: { label: string; name: string; accent?: boolean }[] = [
   { label: 'Capability', name: 'Systems' },
 ]
 
+/** Reveal stagger between capability rows. */
+const CAPABILITY_STAGGER_MS = 120
+/** The contact link follows its heading in. */
+const CONTACT_CTA_DELAY_MS = 160
+
 export default function Home() {
   const selected = getFeaturedProjects(3)
 
@@ -21,7 +27,7 @@ export default function Home() {
       <ArchiveNav />
       <main id="main" tabIndex={-1} className="page-frame">
         <section className="hero">
-          <div className="hero-meta mono">
+          <div className="hero-meta mono" data-reveal="up">
             <span>NS / Archive / 2026</span>
             <span>Product / Design / Engineering</span>
           </div>
@@ -37,17 +43,17 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="intro">
+        <section className="intro" data-reveal="up">
           <span className="mono">01 / Orientation</span>
           <p>Northstack Collective designs and engineers digital products, interfaces, and systems.</p>
         </section>
 
         <section className="work-index">
-          <div className="section-kicker mono">
+          <div className="section-kicker mono" data-reveal="up">
             <span>02 / Selected work</span>
             <span>Archive index</span>
           </div>
-          <ProjectIndex projects={selected} />
+          <ProjectIndex projects={selected} variant="stage" />
           <Link href="/work" className="btn-link">
             View complete archive <ArrowDown size={14} aria-hidden="true" />
           </Link>
@@ -56,7 +62,9 @@ export default function Home() {
         <section className="statement">
           <span className="mono">03 / Position</span>
           <h2>
-            Useful things, <em>beautifully</em> considered.
+            <RevealMask>
+              Useful things, <em>beautifully</em> considered.
+            </RevealMask>
           </h2>
         </section>
 
@@ -76,12 +84,12 @@ export default function Home() {
         </section>
 
         <section className="capabilities">
-          <div className="section-kicker mono">
+          <div className="section-kicker mono" data-reveal="up">
             <span>05 / Capabilities</span>
             <span>How we work</span>
           </div>
-          {capabilities.map(([number, title, body]) => (
-            <div className="capability" key={number}>
+          {capabilities.map(([number, title, body], index) => (
+            <div className="capability" key={number} data-reveal="up" style={revealDelay(index * CAPABILITY_STAGGER_MS)}>
               <span>{number}</span>
               <h3>{title}</h3>
               <p>{body}</p>
@@ -89,7 +97,7 @@ export default function Home() {
           ))}
         </section>
 
-        <section className="profile-preview">
+        <section className="profile-preview" data-reveal="up">
           <span className="mono">06 / Profile</span>
           <div>
             <h2>Between the idea and the interface.</h2>
@@ -104,11 +112,15 @@ export default function Home() {
         </section>
 
         <section className="statement">
-          <span className="mono">07 / Contact</span>
+          <span className="mono" data-reveal="up">
+            07 / Contact
+          </span>
           <h2>
-            Let&apos;s build something <em>worth keeping.</em>
+            <RevealMask>
+              Let&apos;s build something <em>worth keeping.</em>
+            </RevealMask>
           </h2>
-          <Link href="/contact" className="btn-link">
+          <Link href="/contact" className="btn-link" data-reveal="up" style={revealDelay(CONTACT_CTA_DELAY_MS)}>
             Start a conversation <ArrowDown size={14} aria-hidden="true" />
           </Link>
         </section>

@@ -8,6 +8,8 @@ type Props = {
   project: Project
   /** Above-the-fold use (case study hero): eager load with high fetch priority. */
   priority?: boolean
+  /** Load eagerly without raising fetch priority (the first cover of a stack). */
+  eager?: boolean
   /** Set by a parent that tracks the active record (cursor preview, reel). Plays the loop if there is one. */
   active?: boolean
   /** Size the box from the cover's own aspect ratio instead of filling the parent. */
@@ -22,7 +24,7 @@ type Props = {
  * an "In build" pill, and an optional muted loop on hover-capable devices. Assets that don't exist in the
  * record are never rendered, so nothing requests a missing file.
  */
-export function ProjectCover({ project, priority = false, active = false, natural = false, decorative = false, className }: Props) {
+export function ProjectCover({ project, priority = false, eager = false, active = false, natural = false, decorative = false, className }: Props) {
   const label = `${project.title}, ${project.sector}`
   const { cover, coverWidth, coverHeight, logoDark, logoLight, loop } = project.assets
   const finePointer = useMediaQuery(FINE_POINTER)
@@ -49,7 +51,7 @@ export function ProjectCover({ project, priority = false, active = false, natura
           width={coverWidth}
           height={coverHeight}
           alt={decorative ? '' : label}
-          loading={priority ? 'eager' : 'lazy'}
+          loading={priority || eager ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : undefined}
           decoding="async"
         />

@@ -5,7 +5,9 @@ import type { CSSProperties, ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { ArchiveFooter, ArchiveNav } from '@/components/public/archive-shell'
 import { CaseGallery } from '@/components/public/case-gallery'
+import { CaseHeroCover } from '@/components/public/case-hero-cover'
 import { ProjectCover } from '@/components/public/project-cover'
+import { RevealMask, revealDelay } from '@/components/public/reveal'
 import { accentVars } from '@/lib/color'
 import {
   deliveryLabels,
@@ -38,6 +40,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     image: cover ? { url: cover, width: coverWidth, height: coverHeight, alt: `${project.title}, ${project.sector}` } : undefined,
   })
 }
+
+/** Reveal stagger between proof tiles. */
+const PROOF_STAGGER_MS = 80
 
 type Section = { key: string; title: string; body: ReactNode }
 
@@ -92,8 +97,13 @@ function buildSections(project: Project): Section[] {
           title: 'Proof',
           body: (
             <dl className="case-proof">
-              {project.proof.map((item) => (
-                <div className="case-proof-tile" key={`${item.value}-${item.label}`}>
+              {project.proof.map((item, index) => (
+                <div
+                  className="case-proof-tile"
+                  key={`${item.value}-${item.label}`}
+                  data-reveal="up"
+                  style={revealDelay(index * PROOF_STAGGER_MS)}
+                >
                   <dt className="mono">{item.label}</dt>
                   <dd>{item.value}</dd>
                 </div>
@@ -157,14 +167,16 @@ export default async function CaseStudy({ params }: Props) {
               </div>
             ))}
           </dl>
-          <ProjectCover project={project} priority natural className="case-cover" />
+          <CaseHeroCover project={project} />
         </section>
 
         <div className="case-content">
           {sections.map((section, index) => (
-            <section key={section.key} aria-labelledby={`section-${section.key}`}>
+            <section key={section.key} aria-labelledby={`section-${section.key}`} data-reveal="up">
               <span className="mono case-eyebrow">{String(index + 1).padStart(2, '0')}</span>
-              <h2 id={`section-${section.key}`}>{section.title}</h2>
+              <h2 id={`section-${section.key}`}>
+                <RevealMask>{section.title}</RevealMask>
+              </h2>
               {section.body}
             </section>
           ))}

@@ -4,7 +4,10 @@ import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { cx, deliveryLabels, type Project } from '@/lib/data'
 import { FINE_POINTER, REDUCED_MOTION, useMediaQuery } from '@/lib/use-media-query'
+import { scrollToStickyIndex, useStickyProgress } from '@/lib/use-sticky-progress'
 import { ProjectCover } from './project-cover'
+import { RevealMask, revealDelay } from './reveal'
+import { ShowcaseStage } from './showcase-stage'
 
 type HeadingLevel = 'h2' | 'h3'
 
@@ -24,6 +27,9 @@ const cardLabel = (project: Project) => `${project.title}, ${project.sector}, ${
 const accentStyle = (project: Project) => ({ '--project-accent': project.accent }) as CSSProperties
 /** Stack items shown in the compact reel panel. */
 const REEL_STACK_ITEMS = 4
+/** Row reveal stagger: 60ms per row, capped at the 6th row. */
+const ROW_STAGGER_MS = 60
+const ROW_STAGGER_MAX = 6
 
 /* ---------- Desktop: rows + cursor preview ---------- */
 
@@ -101,7 +107,9 @@ function DesktopIndex({ projects, Heading }: { projects: Project[]; Heading: Hea
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
     >
-      {projects.map((project) => (
+      {projects.map((project, index) => {
+        const delay = Math.min(index, ROW_STAGGER_MAX) * ROW_STAGGER_MS
+        return (
         <Link
           className={cx('project-row', hovered === project.id && 'is-hovered')}
           key={project.id}
@@ -113,15 +121,19 @@ function DesktopIndex({ projects, Heading }: { projects: Project[]; Heading: Hea
             setArmed(true)
           }}
         >
+          <span className="row-line" data-reveal="line" style={revealDelay(delay)} aria-hidden="true" />
           <span className="code">
             <span className="accent-dot" aria-hidden="true" />
             {project.archiveCode}
           </span>
-          <Heading className="project-row-title">{project.title}</Heading>
+          <Heading className="project-row-title">
+            <RevealMask delay={delay}>{project.title}</RevealMask>
+          </Heading>
           <span className="category">{project.sector}</span>
           <span className="year">{project.period}</span>
         </Link>
-      ))}
+        )
+      })}
 
       {finePointer && (
         <div ref={preview} className="cursor-preview" data-visible={active ? 'true' : 'false'} aria-hidden="true">
@@ -217,66 +229,14 @@ function Reel({ projects, Heading }: { projects: Project[]; Heading: HeadingLeve
   const section = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
-  const activeRef = useRef(0)
-  const [active, setActive] = useState(0)
+  const { index: active } = useStickyProgress(section, stage, count)
   const reducedMotion = useMediaQuery(REDUCED_MOTION)
-
-  /** Section geometry. `stickyTop` is the stage's `top`, so progress runs exactly while the stage is pinned. */
-  function measure() {
-    const sectionEl = section.current
-    const stageEl = stage.current
-    if (!sectionEl || !stageEl) return null
-    const rect = sectionEl.getBoundingClientRect()
-    const stickyTop = parseFloat(getComputedStyle(stageEl).top) || 0
-    const travel = rect.height - stageEl.offsetHeight
-    return { rect, stickyTop, travel }
-  }
-
-  useEffect(() => {
-    let frame = 0
-
-    const update = () => {
-      frame = 0
-      const sectionEl = section.current
-      const m = measure()
-      // Hidden on desktop (display: none): nothing to drive.
-      if (!sectionEl || !m || m.rect.height === 0) return
-      const progress = m.travel > 0 ? clamp((m.stickyTop - m.rect.top) / m.travel, 0, 1) : 0
-      const position = progress * (count - 1)
-      sectionEl.style.setProperty('--reel-pos', position.toFixed(4))
-      sectionEl.style.setProperty('--reel-progress', progress.toFixed(4))
-      const index = Math.round(position)
-      if (index !== activeRef.current) {
-        activeRef.current = index
-        setActive(index)
-      }
-    }
-
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update)
-    }
-
-    update()
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
-    return () => {
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
-      cancelAnimationFrame(frame)
-    }
-  }, [count])
 
   function focusCard(index: number) {
     // The track clips its rail; keep it from being scrolled by the browser's focus-into-view.
     if (track.current) track.current.scrollTop = 0
     // Run after the browser's own focus scrolling, then put the page where this card is active.
-    requestAnimationFrame(() => {
-      const m = measure()
-      if (!m) return
-      const sectionTop = m.rect.top + window.scrollY - m.stickyTop
-      const top = sectionTop + (index / (count - 1)) * m.travel
-      window.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' })
-    })
+    scrollToStickyIndex(section, stage, index, count, reducedMotion)
   }
 
   const project = projects[active] ?? projects[0]
@@ -317,7 +277,16 @@ function Reel({ projects, Heading }: { projects: Project[]; Heading: HeadingLeve
 
 /* ---------- Public component ---------- */
 
-export function ProjectIndex({ projects, headingLevel = 'h2' }: { projects: Project[]; headingLevel?: HeadingLevel }) {
+export function ProjectIndex({
+  projects,
+  headingLevel = 'h2',
+  variant = 'rows',
+}: {
+  projects: Project[]
+  headingLevel?: HeadingLevel
+  /** Desktop layout. `stage` (home) pins a scroll-driven showcase; it falls back to rows below 2 projects. */
+  variant?: 'rows' | 'stage'
+}) {
   if (projects.length === 0) {
     return <p className="mono project-index-empty">No records in this section yet.</p>
   }
@@ -325,7 +294,11 @@ export function ProjectIndex({ projects, headingLevel = 'h2' }: { projects: Proj
   return (
     <div className="project-index">
       <div className="project-index-desktop">
-        <DesktopIndex projects={projects} Heading={headingLevel} />
+        {variant === 'stage' && projects.length >= 2 ? (
+          <ShowcaseStage projects={projects} Heading={headingLevel} />
+        ) : (
+          <DesktopIndex projects={projects} Heading={headingLevel} />
+        )}
       </div>
       <div className="project-index-mobile">
         {projects.length === 1 ? (

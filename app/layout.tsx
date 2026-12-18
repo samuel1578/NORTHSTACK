@@ -3,6 +3,7 @@ import { DM_Mono, Space_Grotesk } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { defaultTitle, openGraphDefaults, site } from '@/lib/site'
 import { themeInitScript } from '@/lib/theme'
+import { RevealObserver } from '@/components/public/reveal-observer'
 import './globals.css'
 
 const sans = Space_Grotesk({
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         {children}
+        <RevealObserver />
         <Analytics />
       </body>
     </html>
