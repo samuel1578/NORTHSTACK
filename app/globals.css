@@ -401,5 +401,34 @@ button { color:inherit; font:inherit; }
   .work-mark { height:120px; }
 }
 
+/* ---------- Home hero: scroll through the N (Sprint 10b) ---------- */
+/* Pinned stage. The hero inside keeps its own size, so the top of the page looks exactly as before. */
+.hero-pin { position:relative; height:220svh; }
+.hero-stage { position:sticky; top:var(--header-h); height:calc(100svh - var(--header-h)); overflow:hidden; }
+/* The N layer. Perspective sits on the N's direct parent so the tilt applies to it. */
+.hero-n-layer { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; perspective:1200px; }
+/* Deliberately no will-change: the scaled vector must be re-rasterised to stay sharp. */
+.hero-n { height:58%; aspect-ratio:323 / 394; transform-origin:12.4% 31.7%; opacity:0; }
+.hero-n svg { display:block; width:100%; height:100%; overflow:visible; }
+.hero-n-fill { fill:var(--fg); opacity:0; }
+.hero-n-outline { fill:none; stroke:var(--fg); stroke-width:2; stroke-linejoin:miter; stroke-dasharray:1400; stroke-dashoffset:1400; }
+/* Type clears (p 0 → 0.18), meta and bottom rows fade (p 0 → 0.08), driven by --sticky-progress. */
+.hero-pin { --hero-type:min(1, calc(var(--sticky-progress, 0) / 0.18)); --hero-rows:min(1, calc(var(--sticky-progress, 0) / 0.08)); }
+.hero-pin .hero h1 span:first-child { transform:translateX(calc(var(--hero-type) * -12vw)); opacity:calc(1 - var(--hero-type)); }
+.hero-pin .hero h1 span:last-child { transform:translateX(calc(var(--hero-type) * 12vw)); opacity:calc(1 - var(--hero-type)); }
+/* The scroll drives these rows directly, so the reveal system's 700ms transition is switched off here. */
+.hero-pin .hero .hero-meta,.hero-pin .hero .hero-bottom { opacity:calc(1 - var(--hero-rows)); transition:none; }
+@media (max-width:800px) {
+  .hero-pin { height:200svh; }
+  .hero-n { height:auto; width:46vw; }
+}
+/* Reduced motion: today's static hero. No pinning, no N, no type motion. */
+@media (prefers-reduced-motion:reduce) {
+  .hero-pin { height:auto; }
+  .hero-stage { position:static; height:auto; overflow:visible; }
+  .hero-n-layer { display:none; }
+  .hero-pin .hero h1 span:first-child,.hero-pin .hero h1 span:last-child,.hero-pin .hero .hero-meta,.hero-pin .hero .hero-bottom { transform:none; opacity:1; }
+}
+
 @media (max-width:800px) { .case-delivered-item { grid-template-columns:1fr; gap:6px; } .case-proof { grid-template-columns:1fr 1fr; } .case-proof-tile { min-height:130px; } .case-gallery { grid-template-columns:1fr; } .project-index-desktop { display:none; } .project-index-mobile { display:block; } :root { --header-h:64px; } .site-header { padding:0 20px; } .desktop-rail { display:none; } .menu-trigger { display:flex; } .header-meta { display:none; } .mobile-menu { position:fixed; z-index:30; inset:0; display:flex; flex-direction:column; background:var(--bg); padding:20px; } .mobile-menu-top,.mobile-menu-footer { display:flex; justify-content:space-between; align-items:center; } .mobile-menu-top button { background:none; border:0; } .mobile-menu nav { display:flex; flex-direction:column; margin:auto 0; gap:13px; } .mobile-menu nav a { font-size:clamp(2.6rem,13vw,5rem); letter-spacing:-.07em; text-transform:uppercase; line-height:.95; } .mobile-menu nav span { display:inline-block; width:55px; color:var(--accent); font:10px var(--mono); vertical-align:middle; letter-spacing:0; } .page-frame { padding:calc(var(--header-h) + 42px) 20px 90px; } .page-heading { padding:30px 0 55px; } .page-heading h1 { font-size:clamp(3.4rem,17vw,7rem); } .site-footer { padding:28px 20px 40px; display:block; } .footer-links { margin-top:35px; flex-wrap:wrap; } .hero { min-height:calc(100vh - var(--header-h)); padding-top:45px; } .hero h1 { font-size:clamp(3.5rem,14vw,8rem); margin:80px 0 110px; } .hero h1 span:last-child { margin-left:8vw; } .hero-bottom { display:block; } .hero-bottom span:last-child { display:block; margin-top:10px; } .intro,.profile-preview { grid-template-columns:1fr; gap:25px; padding:90px 0; } .intro p { font-size:clamp(2.2rem,10vw,4rem); } .work-index { padding:90px 0 40px; } .project-art { aspect-ratio:1.7; } .statement { padding:100px 0; } .capabilities { padding:50px 0 90px; } .capability { grid-template-columns:35px 1fr; } .capability p { grid-column:2; } .case-hero { padding-top:30px; } .case-hero h1 { font-size:min(clamp(4rem,19vw,8rem), calc((100vw - 40px) / (var(--title-chars, 8) * .6))); margin:40px 0 24px; } .case-meta { grid-template-columns:1fr 1fr; } .case-content { padding:70px 0; } .case-content section { padding:50px 0; } .case-grid { grid-template-columns:1fr; } .case-grid > div { min-height:220px; } .admin-shell { display:block; } .admin-side { width:auto; border-right:0; border-bottom:1px solid var(--line); padding:18px 20px; } .admin-side .brand-mark { margin-bottom:20px; } .admin-side nav { display:grid; grid-template-columns:1fr 1fr; } .admin-content { padding:28px 20px 50px; } .admin-top { margin-bottom:45px; } .admin-grid { grid-template-columns:1fr 1fr; } .admin-stat strong { font-size:2.3rem; } .admin-editor-grid { grid-template-columns:1fr; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }

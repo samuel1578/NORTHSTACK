@@ -21,10 +21,21 @@ function measure(section: Ref, stage: Ref) {
  * Page-scroll progress through a tall section whose stage is `position: sticky`.
  * Writes `--sticky-pos` (0…count-1) and `--sticky-progress` (0…1) on the section once per frame,
  * and only re-renders when the rounded index changes.
+ * `onProgress` (optional) is called from the same frame with the 0…1 progress; with `count = 1` the index never
+ * changes, so the hook never re-renders.
  */
-export function useStickyProgress(section: Ref, stage: Ref, count: number): { index: number } {
+export function useStickyProgress(
+  section: Ref,
+  stage: Ref,
+  count: number,
+  onProgress?: (progress: number) => void,
+): { index: number } {
   const [index, setIndex] = useState(0)
   const indexRef = useRef(0)
+  const progressCallback = useRef(onProgress)
+  useEffect(() => {
+    progressCallback.current = onProgress
+  })
 
   useEffect(() => {
     let frame = 0
@@ -39,6 +50,7 @@ export function useStickyProgress(section: Ref, stage: Ref, count: number): { in
       const position = progress * (count - 1)
       sectionEl.style.setProperty('--sticky-pos', position.toFixed(4))
       sectionEl.style.setProperty('--sticky-progress', progress.toFixed(4))
+      progressCallback.current?.(progress)
       const next = Math.round(position)
       if (next !== indexRef.current) {
         indexRef.current = next

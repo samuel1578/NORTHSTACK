@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowDown } from 'lucide-react'
 import { ArchiveFooter, ArchiveNav } from '@/components/public/archive-shell'
+import { HeroScroll } from '@/components/public/hero-scroll'
 import { ProjectIndex } from '@/components/public/project-index'
 import { RevealMask, reveal } from '@/components/public/reveal'
 import { SectionLabel } from '@/components/public/section-label'
@@ -33,22 +34,24 @@ export default function Home() {
     <>
       <ArchiveNav />
       <main id="main" tabIndex={-1} className="page-frame">
-        <section className="hero">
-          <div className="hero-meta mono" {...reveal('up')}>
-            <span>NS / Archive / 2026</span>
-            <span>Product / Design / Engineering</span>
-          </div>
-          <h1>
-            <span>NorthStack</span>
-            <span>Collective</span>
-          </h1>
-          <div className="hero-bottom mono">
-            <span>Digital systems archive</span>
-            <span>
-              <ArrowDown size={13} aria-hidden="true" /> Scroll to explore
-            </span>
-          </div>
-        </section>
+        <HeroScroll>
+          <section className="hero">
+            <div className="hero-meta mono" {...reveal('up')}>
+              <span>NS / Archive / 2026</span>
+              <span>Product / Design / Engineering</span>
+            </div>
+            <h1>
+              <span>NorthStack</span>
+              <span>Collective</span>
+            </h1>
+            <div className="hero-bottom mono">
+              <span>Digital systems archive</span>
+              <span>
+                <ArrowDown size={13} aria-hidden="true" /> Scroll to explore
+              </span>
+            </div>
+          </section>
+        </HeroScroll>
 
         <section className="intro" {...reveal('up')}>
           <span className="mono"><SectionLabel number="01">Orientation</SectionLabel></span>
