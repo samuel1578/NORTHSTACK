@@ -321,6 +321,18 @@ button { color:inherit; font:inherit; }
 .vmap-sheet-title { margin:0 0 8px; font-size:18px; line-height:1.1; letter-spacing:-.02em; font-weight:500; text-transform:uppercase; }
 .vmap-sheet-body { margin:0 0 10px; font-size:14px; line-height:1.45; }
 .vmap-sheet-link { display:inline-block; color:var(--fg); }
+/* Compact tier: used only when the regular stage is taller than the screen under the header (e.g. 390×844). */
+.vmap-stage[data-density='compact'] { padding-top:8px; }
+.vmap-stage[data-density='compact'] .vmap-kicker { padding-bottom:8px; margin-bottom:8px; }
+.vmap-stage[data-density='compact'] .vmap-cloud { gap:5px; }
+.vmap-stage[data-density='compact'] .vmap-chip { min-height:30px; padding:0 8px; font-size:10px; letter-spacing:.02em; }
+.vmap-stage[data-density='compact'] .vmap-projects { margin:14px 0; }
+.vmap-stage[data-density='compact'] .vmap-project { min-height:32px; font-size:16px; }
+.vmap-stage[data-density='compact'] .vmap-sheet { margin-top:8px; padding:10px 14px; }
+.vmap-stage[data-density='compact'] .vmap-sheet-eyebrow,.vmap-stage[data-density='compact'] .vmap-sheet-title { margin-bottom:6px; }
+.vmap-stage[data-density='compact'] .vmap-sheet-title { font-size:16px; }
+.vmap-stage[data-density='compact'] .vmap-sheet-body { margin-bottom:8px; font-size:13px; line-height:1.4; }
+.vmap-stage[data-density='compact'] .vmap-sheet-rest { display:none; }
 /* Draw-in, once: lines draw 20ms apart, nodes fade up 30ms apart. Hidden only once JS is running. */
 .vmap-stage[data-draw='pending'] .vmap-edge { stroke-dasharray:1; stroke-dashoffset:1; }
 .js-reveal .vmap-stage[data-draw='pending'] .vmap-fade { opacity:0; transform:translateY(8px); }

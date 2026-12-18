@@ -585,9 +585,25 @@ function offsetWithin(el: HTMLElement, root: HTMLElement) {
   return { x, y }
 }
 
+/** First sentence, and the rest: the compact tier shows only the first. */
+function splitLead(body: string): [string, string] {
+  const match = /^([^]+?[.!?][”’"]?)\s+(\S[^]*)$/.exec(body)
+  return match ? [match[1], match[2]] : [body, '']
+}
+
 function sheetCopy(node: MapNode, projects: Map<string, MapProject>, linked: MapNode[]) {
   const { eyebrow, title, body } = explain(node, projects, linked)
-  return { eyebrow, title, body, link: node.kind === 'project' ? 'Open case study ↗' : 'See these projects ↗' }
+  const [lead, rest] = splitLead(body)
+  return { eyebrow, title, lead, rest, link: node.kind === 'project' ? 'Open case study ↗' : 'See these projects ↗' }
+}
+
+function SheetBody({ lead, rest }: { lead: string; rest: string }) {
+  return (
+    <p className="vmap-sheet-body">
+      {lead}
+      {rest && <span className="vmap-sheet-rest"> {rest}</span>}
+    </p>
+  )
 }
 
 const SHEET_EMPTY = 'Tap any capability, project or technology to see how it connects.'
@@ -628,10 +644,22 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
     const stageEl = stage.current
     const probeEl = probe.current
     if (!sectionEl || !stageEl || !probeEl) return
-    const stageH = stageEl.offsetHeight
-    if (stageH === 0) return
+    if (stageEl.offsetHeight === 0) return
+    // Regular sizes when they fit; else the compact tier (tighter rows, one-sentence sheet) when that fits;
+    // else regular sizes, unpinned. Written straight to the DOM: the stage's resize observer settles on the result.
+    const room = probeEl.offsetHeight
+    stageEl.dataset.density = 'regular'
+    let stageH = stageEl.offsetHeight
+    if (stageH > room) {
+      stageEl.dataset.density = 'compact'
+      stageH = stageEl.offsetHeight
+      if (stageH > room) {
+        stageEl.dataset.density = 'regular'
+        stageH = stageEl.offsetHeight
+      }
+    }
     sectionEl.style.setProperty('--stage-h', `${stageH}px`)
-    const nextFits = stageH <= probeEl.offsetHeight
+    const nextFits = stageH <= room
     if (nextFits !== fitsRef.current) {
       fitsRef.current = nextFits
       setFits(nextFits)
@@ -843,7 +871,7 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
               <div key={node.id} className="vmap-sheet-sizer" aria-hidden="true">
                 <p className="mono vmap-sheet-eyebrow">{copy.eyebrow}</p>
                 <p className="vmap-sheet-title">{copy.title}</p>
-                <p className="vmap-sheet-body">{copy.body}</p>
+                <SheetBody lead={copy.lead} rest={copy.rest} />
                 <span className="mono vmap-sheet-link">{copy.link}</span>
               </div>
             )
@@ -853,7 +881,7 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
               <>
                 <p className="mono vmap-sheet-eyebrow">{sheet.eyebrow}</p>
                 <p className="vmap-sheet-title">{sheet.title}</p>
-                <p className="vmap-sheet-body">{sheet.body}</p>
+                <SheetBody lead={sheet.lead} rest={sheet.rest} />
                 <Link href={activeNode.href} className="mono vmap-sheet-link">
                   {sheet.link}
                 </Link>
