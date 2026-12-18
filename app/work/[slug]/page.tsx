@@ -7,7 +7,7 @@ import { ArchiveFooter, ArchiveNav } from '@/components/public/archive-shell'
 import { CaseGallery } from '@/components/public/case-gallery'
 import { CaseHeroCover } from '@/components/public/case-hero-cover'
 import { ProjectCover } from '@/components/public/project-cover'
-import { RevealMask, revealDelay } from '@/components/public/reveal'
+import { RevealMask, reveal } from '@/components/public/reveal'
 import { accentVars } from '@/lib/color'
 import {
   deliveryLabels,
@@ -101,8 +101,7 @@ function buildSections(project: Project): Section[] {
                 <div
                   className="case-proof-tile"
                   key={`${item.value}-${item.label}`}
-                  data-reveal="up"
-                  style={revealDelay(index * PROOF_STAGGER_MS)}
+                  {...reveal('up', index * PROOF_STAGGER_MS)}
                 >
                   <dt className="mono">{item.label}</dt>
                   <dd>{item.value}</dd>
@@ -172,7 +171,7 @@ export default async function CaseStudy({ params }: Props) {
 
         <div className="case-content">
           {sections.map((section, index) => (
-            <section key={section.key} aria-labelledby={`section-${section.key}`} data-reveal="up">
+            <section key={section.key} aria-labelledby={`section-${section.key}`} {...reveal('up')}>
               <span className="mono case-eyebrow">{String(index + 1).padStart(2, '0')}</span>
               <h2 id={`section-${section.key}`}>
                 <RevealMask>{section.title}</RevealMask>

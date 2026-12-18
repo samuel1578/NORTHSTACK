@@ -6,7 +6,7 @@ import { cx, deliveryLabels, type Project } from '@/lib/data'
 import { FINE_POINTER, REDUCED_MOTION, useMediaQuery } from '@/lib/use-media-query'
 import { scrollToStickyIndex, useStickyProgress } from '@/lib/use-sticky-progress'
 import { ProjectCover } from './project-cover'
-import { RevealMask, revealDelay } from './reveal'
+import { RevealMask, reveal } from './reveal'
 import { ShowcaseStage } from './showcase-stage'
 
 type HeadingLevel = 'h2' | 'h3'
@@ -121,7 +121,7 @@ function DesktopIndex({ projects, Heading }: { projects: Project[]; Heading: Hea
             setArmed(true)
           }}
         >
-          <span className="row-line" data-reveal="line" style={revealDelay(delay)} aria-hidden="true" />
+          <span className="row-line" {...reveal('line', delay)} aria-hidden="true" />
           <span className="code">
             <span className="accent-dot" aria-hidden="true" />
             {project.archiveCode}
