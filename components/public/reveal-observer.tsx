@@ -30,21 +30,23 @@ export function RevealObserver() {
       }
     }
 
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          entry.target.setAttribute('data-revealed', '')
-          io.unobserve(entry.target)
-        }
-      },
-      { threshold: 0.15, rootMargin: '0px 0px -8% 0px' },
-    )
+    const onEnter: IntersectionObserverCallback = (entries, observer) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.setAttribute('data-revealed', '')
+        observer.unobserve(entry.target)
+      }
+    }
+    const io = new IntersectionObserver(onEnter, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' })
+    // `data-reveal-eager`: starts a quarter-screen early, so it has already arrived when a hand-off lands on it.
+    const eagerIo = new IntersectionObserver(onEnter, { threshold: 0.15, rootMargin: '0px 0px 25% 0px' })
 
     let frame = 0
     const scan = () => {
       frame = 0
-      document.querySelectorAll(PENDING).forEach((el) => io.observe(el))
+      document
+        .querySelectorAll(PENDING)
+        .forEach((el) => (el.hasAttribute('data-reveal-eager') ? eagerIo : io).observe(el))
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(scan)
@@ -58,6 +60,7 @@ export function RevealObserver() {
 
     return () => {
       io.disconnect()
+      eagerIo.disconnect()
       mo.disconnect()
       cancelAnimationFrame(frame)
       rescan.current = () => {}

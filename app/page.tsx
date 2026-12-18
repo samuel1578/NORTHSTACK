@@ -53,7 +53,7 @@ export default function Home() {
           </section>
         </HeroScroll>
 
-        <section className="intro" {...reveal('up')}>
+        <section className="intro" data-reveal-eager {...reveal('up')}>
           <span className="mono"><SectionLabel number="01">Orientation</SectionLabel></span>
           <p>NorthStack Collective designs and engineers digital products, interfaces, and systems.</p>
         </section>
