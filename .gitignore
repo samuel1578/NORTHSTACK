@@ -26,3 +26,7 @@ northstack-sprint-plan.md
 
 # Local environment (never commit)
 .env
+
+# Brand source material (Sprint 9)
+northstack-brand-pack/
+northstack-brand-pack.zip

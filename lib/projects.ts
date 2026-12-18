@@ -1,4 +1,4 @@
-// Generated for Northstack Collective from each client's repository (18 Dec 2026).
+// Generated for NorthStack Collective from each client's repository (18 Dec 2026).
 // Facts are taken from the client codebases and their docs. Do not add claims that aren't here.
 
 export type ProjectGroup = 'platform' | 'commerce' | 'cms' | 'corporate'

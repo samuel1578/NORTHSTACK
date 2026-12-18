@@ -8,6 +8,7 @@ import { cx, navItems } from '@/lib/data'
 import { getContactLinks, site } from '@/lib/site'
 import { LIGHT_QUERY, THEME_STORAGE_KEY, type ResolvedTheme, type ThemePref } from '@/lib/theme'
 import { sectionLabel } from './section-label'
+import { NorthStackMark } from '@/components/brand/northstack-mark'
 
 /* ---------- Theme ---------- */
 
@@ -162,7 +163,9 @@ function MobileMenu({ pathname, onClose }: { pathname: string; onClose: () => vo
       onKeyDown={trapFocus}
     >
       <div className="mobile-menu-top">
-        <span className="mono">NS / Navigation</span>
+        <span className="mono mobile-menu-brand">
+          <NorthStackMark size={22} /> / Navigation
+        </span>
         <button ref={closeButton} type="button" onClick={onClose} aria-label="Close navigation">
           <X size={22} aria-hidden="true" />
         </button>
@@ -206,10 +209,10 @@ export function ArchiveNav() {
         Skip to content
       </a>
       <header className="site-header">
-        <Link href="/" className="brand-mark" aria-label="Northstack Collective home">
-          <span>NS</span>
+        <Link href="/" className="brand-mark" aria-label="NorthStack Collective home">
+          <NorthStackMark size={26} />
           <span>
-            Northstack
+            NorthStack
             <br />
             Collective
           </span>
@@ -246,7 +249,8 @@ export function ArchiveNav() {
         </nav>
         <div className="rail-bottom">
           <ThemeToggle />
-          <span>© Northstack / {site.city}</span>
+          <NorthStackMark size={18} className="rail-mark" />
+          <span>© NorthStack / {site.city}</span>
         </div>
       </aside>
       {open && <MobileMenu pathname={pathname} onClose={close} />}
@@ -261,8 +265,10 @@ export function ArchiveFooter() {
   return (
     <footer className="site-footer">
       <div>
-        <span className="mono">NS / 2026</span>
-        <p>Northstack Collective is an independent practice working between product design, engineering, and systems thinking.</p>
+        <span className="mono footer-brand">
+          <NorthStackMark size={20} /> NS / 2026
+        </span>
+        <p>NorthStack Collective is an independent practice working between product design, engineering, and systems thinking.</p>
       </div>
       {links.length > 0 && (
         <div className="footer-links">

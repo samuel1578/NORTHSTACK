@@ -5,7 +5,7 @@ import { pageMetadata } from '@/lib/site'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Profile',
-  description: 'Northstack Collective is an independent studio working between product design, engineering, and systems thinking.',
+  description: 'NorthStack Collective is an independent studio working between product design, engineering, and systems thinking.',
   path: '/profile',
 })
 
@@ -20,7 +20,7 @@ export default function Profile() {
 
       <section className="intro">
         <span className="mono">Profile / Approach</span>
-        <p>Northstack Collective is an independent practice for digital products with something to say and somewhere to go.</p>
+        <p>NorthStack Collective is an independent practice for digital products with something to say and somewhere to go.</p>
       </section>
 
       <section className="capabilities">

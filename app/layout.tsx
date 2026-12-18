@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { DM_Mono, Space_Grotesk } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { defaultTitle, openGraphDefaults, site } from '@/lib/site'
@@ -26,6 +26,13 @@ export const metadata: Metadata = {
   description: site.description,
   applicationName: site.name,
   openGraph: { ...openGraphDefaults, title: defaultTitle, description: site.description, url: '/' },
+}
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#1B1B1B' },
+    { media: '(prefers-color-scheme: light)', color: '#FDF6E8' },
+  ],
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

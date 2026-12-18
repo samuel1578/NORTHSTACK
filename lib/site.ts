@@ -10,6 +10,7 @@ export type SiteContact = {
 
 export type SiteConfig = {
   name: string
+  shortName: string
   description: string
   url: string
   city: string
@@ -23,8 +24,9 @@ export type SiteConfig = {
 const rawUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 
 export const site: SiteConfig = {
-  name: 'Northstack Collective',
-  description: 'Product design, engineering, and digital systems by Northstack Collective.',
+  name: 'NorthStack Collective',
+  shortName: 'NorthStack',
+  description: 'Product design, engineering, and digital systems by NorthStack Collective.',
   url: rawUrl.replace(/\/+$/, ''),
   city: 'Accra',
   country: 'Ghana',
@@ -106,5 +108,6 @@ export function pageMetadata({
       url: path,
       ...(image ? { images: [image] } : {}),
     },
+    ...(image ? { twitter: { card: 'summary_large_image', images: [image] } } : {}),
   }
 }

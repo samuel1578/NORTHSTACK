@@ -39,7 +39,7 @@ export default function Home() {
             <span>Product / Design / Engineering</span>
           </div>
           <h1>
-            <span>Northstack</span>
+            <span>NorthStack</span>
             <span>Collective</span>
           </h1>
           <div className="hero-bottom mono">
@@ -52,7 +52,7 @@ export default function Home() {
 
         <section className="intro" {...reveal('up')}>
           <span className="mono"><SectionLabel number="01">Orientation</SectionLabel></span>
-          <p>Northstack Collective designs and engineers digital products, interfaces, and systems.</p>
+          <p>NorthStack Collective designs and engineers digital products, interfaces, and systems.</p>
         </section>
 
         <section className="work-index">
@@ -103,7 +103,7 @@ export default function Home() {
           <div>
             <h2>Between the idea and the interface.</h2>
             <p>
-              Northstack is a small, independent practice for people building the next useful thing. We work across the
+              NorthStack is a small, independent practice for people building the next useful thing. We work across the
               seams where product thinking, visual language, and engineering meet.
             </p>
             <Link href="/profile" className="btn-link">

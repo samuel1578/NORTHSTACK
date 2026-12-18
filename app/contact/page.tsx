@@ -5,7 +5,7 @@ import { getContactLinks, pageMetadata, site } from '@/lib/site'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Contact',
-  description: `Start a conversation with Northstack Collective, a product design and engineering studio in ${site.city}, ${site.country}.`,
+  description: `Start a conversation with NorthStack Collective, a product design and engineering studio in ${site.city}, ${site.country}.`,
   path: '/contact',
 })
 

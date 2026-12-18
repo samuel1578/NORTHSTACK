@@ -5,7 +5,7 @@ import { pageMetadata } from '@/lib/site'
 
 export const metadata: Metadata = pageMetadata({
   title: 'The Lab',
-  description: 'Field notes from Northstack Collective: small studies in motion, interaction, and designed systems.',
+  description: 'Field notes from NorthStack Collective: small studies in motion, interaction, and designed systems.',
   path: '/lab',
 })
 

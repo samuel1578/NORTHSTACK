@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { NorthStackMark } from '@/components/brand/northstack-mark'
 import { adminNav } from '@/lib/data'
 
 export function AdminShell({ children, title = 'Overview' }: { children: ReactNode; title?: string }) {
@@ -10,9 +11,9 @@ export function AdminShell({ children, title = 'Overview' }: { children: ReactNo
       </a>
       <aside className="admin-side">
         <Link href="/" className="brand-mark">
-          <span>NS</span>
+          <NorthStackMark size={20} />
           <span>
-            Northstack
+            NorthStack
             <br />
             Admin
           </span>
@@ -33,7 +34,7 @@ export function AdminShell({ children, title = 'Overview' }: { children: ReactNo
       </aside>
       <main id="main" tabIndex={-1} className="admin-content">
         <div className="admin-top">
-          <span className="admin-label">Northstack Archive Administration</span>
+          <span className="admin-label">NorthStack Archive Administration</span>
           <Link href="/" className="admin-top-link">
             View public site ↗
           </Link>

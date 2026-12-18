@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
 /** Theme backgrounds. Keep in sync with `--bg` in app/globals.css. */
-const THEME_BG = { dark: '#11110f', light: '#ece8dc' } as const
+const THEME_BG = { dark: '#1B1B1B', light: '#FDF6E8' } as const
 
 type Rgb = [number, number, number]
 

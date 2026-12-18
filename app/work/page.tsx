@@ -7,7 +7,7 @@ import { pageMetadata } from '@/lib/site'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Selected work',
-  description: 'The Northstack Collective archive: product, commerce, and systems work we have designed and engineered.',
+  description: 'The NorthStack Collective archive: product, commerce, and systems work we have designed and engineered.',
   path: '/work',
 })
 
