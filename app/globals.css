@@ -354,11 +354,12 @@ button { color:inherit; font:inherit; }
 .map-badge-mini { display:grid; place-items:center; aspect-ratio:1; overflow:hidden; border:1px solid var(--line); border-radius:50%; background:var(--brand-cream); }
 .map-badge-mini-logo { width:68%; height:68%; object-fit:contain; }
 .map-badge-mini-initials { font:500 calc(var(--badge-size) * .1)/1 var(--serif); letter-spacing:-.02em; }
-/* Draw-in, once: lines draw 20ms apart, nodes fade up 30ms apart. Hidden only once JS is running. */
-.vmap-stage[data-draw='pending'] .vmap-edge { stroke-dasharray:1; stroke-dashoffset:1; }
-.js-reveal .vmap-stage[data-draw='pending'] .vmap-fade { opacity:0; transform:translateY(8px); }
-.vmap-stage[data-draw='run'] .vmap-edge { stroke-dasharray:1; stroke-dashoffset:0; transition:stroke-dashoffset 700ms cubic-bezier(.2,.7,.2,1) var(--draw-delay, 0ms), opacity .25s ease, stroke .25s ease, stroke-width .25s ease; }
-.vmap-stage[data-draw='run'] .vmap-fade { transition:opacity 500ms ease var(--fade-delay, 0ms), transform 500ms cubic-bezier(.2,.7,.2,1) var(--fade-delay, 0ms); }
+/* Draw-in, once: lines draw 20ms apart, nodes fade up 30ms apart. Visible by default; the start state applies only
+   while the animation plays (fill: backwards), so the map can never be left hidden. */
+.vmap-stage[data-draw='run'] .vmap-edge { animation:vmap-draw 700ms cubic-bezier(.2,.7,.2,1) var(--draw-delay, 0ms) backwards; }
+.vmap-stage[data-draw='run'] .vmap-fade { animation:vmap-fade-up 500ms cubic-bezier(.2,.7,.2,1) var(--fade-delay, 0ms) backwards; }
+@keyframes vmap-draw { from { stroke-dasharray:1; stroke-dashoffset:1; } to { stroke-dasharray:1; stroke-dashoffset:0; } }
+@keyframes vmap-fade-up { from { opacity:0; transform:translateY(8px); } }
 @media (prefers-reduced-motion:reduce) {
   .smap-svg[data-draw] .smap-edge { stroke-dasharray:none; stroke-dashoffset:0; }
   .smap-svg[data-draw] .smap-label,.smap-svg[data-draw] .smap-pin,.smap-svg[data-draw] .smap-dot { opacity:1; }

@@ -69,7 +69,7 @@ const CARD_TITLES = 2
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 /** "a", "a and b", "a, b and c" */
-const listOf = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`)
+const listOf = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`)
 
 function nodeLabel(node: MapNode) {
   if (node.kind === 'project') return `${node.label}, case study`
@@ -567,7 +567,6 @@ function Constellation({ map, projects }: { map: SystemMapData; projects: Map<st
 /* ---------- Mobile: vertical constellation ---------- */
 
 /** Draw-in: 700ms per edge, each edge 20ms after the previous; nodes fade up 30ms apart. */
-const VMAP_DRAW_MS = 700
 const VMAP_EDGE_STAGGER_MS = 20
 const VMAP_FADE_STAGGER_MS = 30
 /** The curve leaves the project dot this far to the left (px), so it clears the dot before turning. */
@@ -710,7 +709,7 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
   const [tapped, setTapped] = useState<string | null>(null)
   const [autoIndex, setAutoIndex] = useState(0)
   const autoIndexRef = useRef(0)
-  const [draw, setDraw] = useState<'pending' | 'run' | 'done'>('pending')
+  const [draw, setDraw] = useState<'pending' | 'run'>('pending')
 
   const count = map.projects.length
   const neighbours = useMemo(() => adjacency(map.edges), [map.edges])
@@ -842,32 +841,26 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
     return () => io.disconnect()
   }, [projects])
 
-  /* ---------- Draw-in, once, on first entry ---------- */
+  /* ---------- Draw-in, once, on first entry ----------
+     Everything is visible by default. 'run' starts one-off CSS animations whose start state only applies while
+     they play (fill: backwards), so if the trigger never fires the map simply shows without the intro.
+     Triggered just before the stage scrolls in, so nothing visibly hides and comes back. */
 
   useEffect(() => {
-    if (draw !== 'pending') return
-    if (reducedMotion) {
-      setDraw('done')
-      return
-    }
+    if (draw !== 'pending' || reducedMotion) return
     const el = stage.current
     if (!el) return
-    let timer = 0
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return
         io.disconnect()
         setDraw('run')
-        timer = window.setTimeout(() => setDraw('done'), VMAP_DRAW_MS + VMAP_EDGE_STAGGER_MS * map.edges.length + 100)
       },
-      { threshold: 0.15 },
+      { rootMargin: '0px 0px 15% 0px' },
     )
     io.observe(el)
-    return () => {
-      io.disconnect()
-      window.clearTimeout(timer)
-    }
-  }, [draw, reducedMotion, map.edges.length])
+    return () => io.disconnect()
+  }, [draw, reducedMotion])
 
   /* ---------- Selection ---------- */
 
