@@ -17,3 +17,6 @@ node_modules
 # Generated
 *.tsbuildinfo
 next-env.d.ts
+
+# Source kit (assets are copied into public/work)
+northstack-portfolio-kit/
