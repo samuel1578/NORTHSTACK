@@ -7,6 +7,7 @@ import { ArrowUpRight, Menu, Monitor, Moon, Sun, X } from 'lucide-react'
 import { cx, navItems } from '@/lib/data'
 import { getContactLinks, site } from '@/lib/site'
 import { LIGHT_QUERY, THEME_STORAGE_KEY, type ResolvedTheme, type ThemePref } from '@/lib/theme'
+import { sectionLabel } from './section-label'
 
 /* ---------- Theme ---------- */
 
@@ -287,7 +288,7 @@ export function PageFrame({ children, eyebrow, title }: { children: ReactNode; e
       <main id="main" tabIndex={-1} className="page-frame">
         {(eyebrow || title) && (
           <div className="page-heading">
-            <span className="mono">{eyebrow}</span>
+            <span className="mono">{eyebrow ? sectionLabel(eyebrow) : null}</span>
             <h1>{title}</h1>
           </div>
         )}

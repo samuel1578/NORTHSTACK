@@ -3,6 +3,7 @@ import { ArrowDown } from 'lucide-react'
 import { ArchiveFooter, ArchiveNav } from '@/components/public/archive-shell'
 import { ProjectIndex } from '@/components/public/project-index'
 import { RevealMask, reveal } from '@/components/public/reveal'
+import { SectionLabel } from '@/components/public/section-label'
 import { SystemMap } from '@/components/public/system-map'
 import { capabilities, getFeaturedProjects, getPublishedProjects } from '@/lib/data'
 import { buildSystemMap } from '@/lib/system-map'
@@ -50,13 +51,13 @@ export default function Home() {
         </section>
 
         <section className="intro" {...reveal('up')}>
-          <span className="mono">01 / Orientation</span>
+          <span className="mono"><SectionLabel number="01">Orientation</SectionLabel></span>
           <p>Northstack Collective designs and engineers digital products, interfaces, and systems.</p>
         </section>
 
         <section className="work-index">
           <div className="section-kicker mono" {...reveal('up')}>
-            <span>02 / Selected work</span>
+            <span><SectionLabel number="02">Selected work</SectionLabel></span>
             <span>Archive index</span>
           </div>
           <ProjectIndex projects={selected} variant="stage" />
@@ -66,7 +67,7 @@ export default function Home() {
         </section>
 
         <section className="statement">
-          <span className="mono">03 / Position</span>
+          <span className="mono"><SectionLabel number="03">Position</SectionLabel></span>
           <h2>
             <RevealMask>
               Useful things, <em>beautifully</em> considered.
@@ -76,7 +77,7 @@ export default function Home() {
 
         <section className="system-map">
           <div className="section-kicker mono" {...reveal('up')}>
-            <span>04 / System map</span>
+            <span><SectionLabel number="04">System map</SectionLabel></span>
             <span>Relations / {pad(map.edges.length)}</span>
           </div>
           <SystemMap map={map} projects={mapProjects} />
@@ -85,7 +86,7 @@ export default function Home() {
 
         <section className="capabilities">
           <div className="section-kicker mono" {...reveal('up')}>
-            <span>05 / Capabilities</span>
+            <span><SectionLabel number="05">Services</SectionLabel></span>
             <span>How we work</span>
           </div>
           {capabilities.map(([number, title, body], index) => (
@@ -98,7 +99,7 @@ export default function Home() {
         </section>
 
         <section className="profile-preview" {...reveal('up')}>
-          <span className="mono">06 / Profile</span>
+          <span className="mono"><SectionLabel number="06">Profile</SectionLabel></span>
           <div>
             <h2>Between the idea and the interface.</h2>
             <p>
@@ -113,7 +114,7 @@ export default function Home() {
 
         <section className="statement">
           <span className="mono" {...reveal('up')}>
-            07 / Contact
+            <SectionLabel number="07">Contact</SectionLabel>
           </span>
           <h2>
             <RevealMask>
