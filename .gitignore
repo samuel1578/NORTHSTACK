@@ -23,3 +23,6 @@ northstack-portfolio-kit/
 
 # Private notes
 northstack-sprint-plan.md
+
+# Local environment (never commit)
+.env
