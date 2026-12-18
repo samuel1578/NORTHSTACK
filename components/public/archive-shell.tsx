@@ -287,16 +287,37 @@ export function ArchiveFooter() {
   )
 }
 
-export function PageFrame({ children, eyebrow, title }: { children: ReactNode; eyebrow?: string; title?: string }) {
+export function PageFrame({
+  children,
+  eyebrow,
+  title,
+  aside,
+}: {
+  children: ReactNode
+  eyebrow?: string
+  title?: string
+  /** Optional artwork beside the heading (/work). Pages without it render exactly as before. */
+  aside?: ReactNode
+}) {
   return (
     <>
       <ArchiveNav />
       <main id="main" tabIndex={-1} className="page-frame">
-        {(eyebrow || title) && (
-          <div className="page-heading">
-            <span className="mono">{eyebrow ? sectionLabel(eyebrow) : null}</span>
-            <h1>{title}</h1>
+        {aside ? (
+          <div className="page-heading has-aside">
+            <div className="page-heading-text">
+              <span className="mono">{eyebrow ? sectionLabel(eyebrow) : null}</span>
+              <h1>{title}</h1>
+            </div>
+            <div className="page-heading-aside">{aside}</div>
           </div>
+        ) : (
+          (eyebrow || title) && (
+            <div className="page-heading">
+              <span className="mono">{eyebrow ? sectionLabel(eyebrow) : null}</span>
+              <h1>{title}</h1>
+            </div>
+          )
         )}
         {children}
       </main>

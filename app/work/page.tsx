@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { ParticleMark } from '@/components/brand/particle-mark'
 import { PageFrame } from '@/components/public/archive-shell'
 import { WorkArchive, WorkArchiveFallback } from '@/components/public/work-archive'
 import { getPublishedProjects } from '@/lib/data'
@@ -15,7 +16,11 @@ export default function Work() {
   const projects = getPublishedProjects()
 
   return (
-    <PageFrame eyebrow="02 / Archive index" title="Selected work">
+    <PageFrame
+      eyebrow="02 / Archive index"
+      title="Selected work"
+      aside={<ParticleMark className="work-mark" label="NorthStack N mark" />}
+    >
       <Suspense fallback={<WorkArchiveFallback projects={projects} />}>
         <WorkArchive projects={projects} />
       </Suspense>

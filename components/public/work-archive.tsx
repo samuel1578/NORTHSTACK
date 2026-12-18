@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useRef } from 'react'
+import { REFORM_EVENT } from '@/components/brand/particle-mark'
 import { projectGroups, type Project, type ProjectGroup } from '@/lib/data'
 import { capabilityLabels, type Capability } from '@/lib/projects'
 import { isCapability, isTechnology, projectTechnologies, technologyLabel, type TechnologyId } from '@/lib/system-map'
@@ -141,6 +143,15 @@ export function WorkArchive({ projects }: { projects: Project[] }) {
     tech: isTechnology(tech) ? tech : null,
   }
   const view: View = searchParams.get('view') === 'compare' ? 'compare' : 'list'
+
+  // The /work particle N reacts when the visitor changes the filters or the view (not on first render).
+  const selection = `${filters.type}|${filters.cap}|${filters.tech}|${view}`
+  const lastSelection = useRef(selection)
+  useEffect(() => {
+    if (lastSelection.current === selection) return
+    lastSelection.current = selection
+    window.dispatchEvent(new CustomEvent(REFORM_EVENT))
+  }, [selection])
 
   function update(patch: Partial<Record<Param, string | null>>) {
     const params = new URLSearchParams(searchParams.toString())
