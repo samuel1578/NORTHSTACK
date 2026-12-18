@@ -12,6 +12,24 @@ export const projectGroups: { value: ProjectGroup; label: string }[] = [
   { value: 'corporate', label: 'Corporate' },
 ]
 
+export type Capability =
+  | 'accounts' | 'payments' | 'commerce' | 'booking' | 'cms' | 'email'
+  | 'media' | 'realtime' | 'live-data' | 'seo' | 'brand-motion'
+
+export const capabilityLabels: Record<Capability, string> = {
+  accounts: 'Accounts & roles',
+  payments: 'Payments',
+  commerce: 'Commerce',
+  booking: 'Booking & leads',
+  cms: 'Content admin',
+  email: 'Transactional email',
+  media: 'Media pipelines',
+  realtime: 'Realtime',
+  'live-data': 'Live data',
+  seo: 'Technical SEO',
+  'brand-motion': 'Brand & motion systems',
+}
+
 export type Project = {
   id: string; slug: string; archiveCode: string; order: number
   title: string; client: string; sector: string; location?: string
@@ -19,6 +37,7 @@ export type Project = {
   group: ProjectGroup; delivery: Delivery; tier: Tier
   status: 'draft' | 'published' | 'archived'; featured: boolean
   oneLiner: string; tags: string[]
+  capabilities: Capability[]
   delivered: { label: string; detail: string }[]
   stack: string[]; howNotes: string[]
   proof: { value: string; label: string }[]
@@ -35,6 +54,7 @@ export const projects: Project[] = [
     status: 'published', featured: true,
     oneLiner: "A tier-gated private members’ platform, from application to paid membership, run by curators.",
     tags: ["Membership platform", "Payments", "Curator CMS"],
+    capabilities: ["accounts", "payments", "cms", "email", "realtime", "media"],
     delivered: [
       { label: "Public site", detail: "Home, About, Events, Gallery, Marketplace and Contact pages." },
       { label: "Onboarding", detail: "A 4-step application (personal details, agreements, interests, review) and a waiting room until a curator approves." },
@@ -60,6 +80,7 @@ export const projects: Project[] = [
     status: 'published', featured: true,
     oneLiner: "An editorial fashion storefront where orders start online and continue on WhatsApp, with a members’ area for “Hamatees”.",
     tags: ["Fashion commerce", "WhatsApp ordering", "Product CMS"],
+    capabilities: ["accounts", "commerce", "cms", "email", "media"],
     delivered: [
       { label: "Storefront", detail: "Home, Shop, Collections (Collection 001: 8 trouser designs), product pages, Our Story, The Hammah Legacy, size guide, delivery, returns, order tracking and legal pages." },
       { label: "Accounts", detail: "Email and Google sign-in, birthday enrolment, profile, saved pieces and order history." },
@@ -81,6 +102,7 @@ export const projects: Project[] = [
     status: 'published', featured: true,
     oneLiner: "A laundry brand website with online pickup booking and the operations admin behind it.",
     tags: ["Pickup booking", "Operations admin", "Email system"],
+    capabilities: ["accounts", "booking", "cms", "email"],
     delivered: [
       { label: "Public site", detail: "Home, 11 services, How it works, 3 branch pages, About, Contact, Gallery, FAQs, Blog and Reviews." },
       { label: "Booking", detail: "A 4-step pickup request with photo upload, quote and commercial enquiry forms, reviews and newsletter interest." },
@@ -102,6 +124,7 @@ export const projects: Project[] = [
     status: 'published', featured: false,
     oneLiner: "A premium corporate site for a Ghanaian gold company, with a live gold-price feed.",
     tags: ["Corporate website", "Live market data", "Brand system"],
+    capabilities: ["live-data", "seo", "brand-motion"],
     delivered: [
       { label: "Pages", detail: "Home, About, Leadership, Mission/Vision/Values, 8 service pages, Sustainability, CSR projects, News, Gallery, Contact and legal pages." },
       { label: "Live market data", detail: "A gold-price widget that refreshes every 5 minutes and announces changes to screen readers." },
@@ -123,6 +146,7 @@ export const projects: Project[] = [
     status: 'published', featured: false,
     oneLiner: "A church website with an admin the team uses to run events, sermons, the gallery, testimonies and pledges.",
     tags: ["Church website", "Content admin", "SEO"],
+    capabilities: ["cms", "seo", "media"],
     delivered: [
       { label: "Public site", detail: "Home, an About hub (who we are, beliefs, history, leadership, president’s profile, community journey timeline, testimonies), Ministries, Events with detail pages, a Media centre (sermons, publications), a Gallery with lightbox and Contact." },
       { label: "Admin", detail: "Events, sermons, gallery albums and spotlight, testimonies, pledges, newsletter and feedback, with validated image uploads." },
@@ -143,6 +167,7 @@ export const projects: Project[] = [
     status: 'published', featured: false,
     oneLiner: "A property and construction website with live listings the client manages from a Google Sheet.",
     tags: ["Property listings", "Booking", "Technical SEO"],
+    capabilities: ["booking", "seo", "live-data"],
     delivered: [
       { label: "Public site", detail: "Home with a featured property, About, Services, Properties, Gallery and Contact." },
       { label: "Listings", detail: "Pulled live from the client’s Google Sheet, with Google Drive photos and video as embeds, a slideshow viewer and price currency conversion." },
@@ -165,6 +190,7 @@ export const projects: Project[] = [
     status: 'published', featured: false,
     oneLiner: "An audio-first wellness platform with free listening, tiered courses and coaching, all editable by the owner.",
     tags: ["Audio platform", "Courses", "Owner CMS"],
+    capabilities: ["accounts", "cms", "email", "media"],
     delivered: [
       { label: "Public site", detail: "A film-led home, philosophy, listen by category, courses by tier with a lesson player, coaching, contact and legal pages." },
       { label: "Accounts", detail: "Sign-up and sign-in, with branded email sent from the client’s own domain." },
@@ -186,6 +212,7 @@ export const projects: Project[] = [
     status: 'published', featured: false,
     oneLiner: "A high-contrast agency portfolio with a project CMS and a hero reel curated from the database.",
     tags: ["Agency portfolio", "Project CMS", "Motion"],
+    capabilities: ["cms", "brand-motion"],
     delivered: [
       { label: "Public site", detail: "Home (animated hero, portfolio grid, studio section, featured project, client marquee), Services, project detail pages, and Contact with a budget field." },
       { label: "Admin", detail: "Sign-in and password reset, plus a dashboard, project editor, clients, services, packages and settings." },

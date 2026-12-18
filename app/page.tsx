@@ -3,24 +3,20 @@ import { ArrowDown } from 'lucide-react'
 import { ArchiveFooter, ArchiveNav } from '@/components/public/archive-shell'
 import { ProjectIndex } from '@/components/public/project-index'
 import { RevealMask, reveal } from '@/components/public/reveal'
-import { capabilities, getFeaturedProjects } from '@/lib/data'
-
-const systemMap: { label: string; name: string; accent?: boolean }[] = [
-  { label: 'NS-001 / Product', name: 'PleasureDrome', accent: true },
-  { label: 'Infrastructure', name: 'Appwrite' },
-  { label: 'Capability', name: 'Membership' },
-  { label: 'NS-002 / Commerce', name: 'Hammah' },
-  { label: 'Infrastructure', name: 'Supabase' },
-  { label: 'Capability', name: 'Systems' },
-]
+import { SystemMap } from '@/components/public/system-map'
+import { capabilities, getFeaturedProjects, getPublishedProjects } from '@/lib/data'
+import { buildSystemMap } from '@/lib/system-map'
 
 /** Reveal stagger between capability rows. */
 const CAPABILITY_STAGGER_MS = 120
 /** The contact link follows its heading in. */
 const CONTACT_CTA_DELAY_MS = 160
 
+const pad = (n: number) => String(n).padStart(2, '0')
+
 export default function Home() {
   const selected = getFeaturedProjects(3)
+  const map = buildSystemMap(getPublishedProjects())
 
   return (
     <>
@@ -69,18 +65,12 @@ export default function Home() {
         </section>
 
         <section className="system-map">
-          <div className="section-kicker mono">
+          <div className="section-kicker mono" {...reveal('up')}>
             <span>04 / System map</span>
-            <span>Relations / 04</span>
+            <span>Relations / {pad(map.edges.length)}</span>
           </div>
-          <div className="map-grid">
-            {systemMap.map((node) => (
-              <div className={node.accent ? 'map-node accent' : 'map-node'} key={`${node.label}-${node.name}`}>
-                <span>{node.label}</span>
-                <strong>{node.name}</strong>
-              </div>
-            ))}
-          </div>
+          <SystemMap map={map} />
+          <p className="mono smap-footnote">Every project: TypeScript + React</p>
         </section>
 
         <section className="capabilities">
