@@ -16,7 +16,17 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 export default function Home() {
   const selected = getFeaturedProjects(3)
-  const map = buildSystemMap(getPublishedProjects())
+  const published = getPublishedProjects()
+  const map = buildSystemMap(published)
+  const mapProjects = published.map(({ slug, title, archiveCode, delivery, oneLiner, stack, capabilities }) => ({
+    slug,
+    title,
+    archiveCode,
+    delivery,
+    oneLiner,
+    stack: stack.slice(0, 4),
+    capabilities,
+  }))
 
   return (
     <>
@@ -69,7 +79,7 @@ export default function Home() {
             <span>04 / System map</span>
             <span>Relations / {pad(map.edges.length)}</span>
           </div>
-          <SystemMap map={map} />
+          <SystemMap map={map} projects={mapProjects} />
           <p className="mono smap-footnote">Every project: TypeScript + React</p>
         </section>
 

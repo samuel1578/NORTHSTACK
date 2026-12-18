@@ -247,27 +247,42 @@ button { color:inherit; font:inherit; }
 
 /* ---------- System map (Sprint 8, home) ---------- */
 .smap-footnote { margin:22px 0 0; color:var(--muted); }
-.smap-svg { display:block; width:100%; height:auto; overflow:visible; }
+.smap-stage { position:relative; }
+/* Fits the viewport with its kicker: height capped, width follows the 1200×680 viewBox, centred. */
+.smap-svg { display:block; margin:0 auto; width:min(100%, calc((100vh - var(--header-h) - 140px) * 1200 / 680)); max-height:calc(100vh - var(--header-h) - 140px); height:auto; overflow:visible; }
 .smap-edge { fill:none; stroke:var(--line); stroke-width:1; transition:opacity .25s ease, stroke .25s ease, stroke-width .25s ease; }
 .smap-edge[data-state='lit'] { stroke:var(--edge-lit, var(--fg)); stroke-width:1.6; }
-.smap-edge[data-state='dim'] { opacity:.12; }
+.smap-edge[data-state='dim'] { opacity:.07; }
 .smap-node { cursor:pointer; transition:opacity .25s ease; }
-.smap-node[data-state='dim'] { opacity:.12; }
+.smap-node * { cursor:pointer; }
+.smap-node[data-state='dim'] { opacity:.2; }
 .smap-node:focus { outline:none; }
-
 .smap-node:focus-visible .smap-label { text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:4px; }
-.smap-pin { fill:var(--muted); transition:fill .25s ease; }
-.smap-plate { fill:var(--bg); }
-.smap-label { fill:var(--muted); transition:fill .25s ease, opacity .5s ease; }
+.smap-hit { fill:transparent; }
+.smap-pin { fill:var(--muted); transition:fill .25s ease, transform .25s ease; }
+.smap-pin,.smap-dot { transform-box:fill-box; transform-origin:center; transition:fill .25s ease, transform .25s ease, opacity .5s ease; }
+.smap-node[data-state='active'] .smap-pin,.smap-node[data-state='active'] .smap-dot { transform:scale(1.6); }
+/* Labels sit on a --bg halo, so nothing behind them ever touches the glyphs. */
+.smap-label { fill:var(--muted); paint-order:stroke; stroke:var(--bg); stroke-width:6px; stroke-linejoin:round; transition:fill .25s ease, opacity .5s ease; }
 .smap-label.is-mono { font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
 .smap-label.is-project { fill:var(--fg); font-family:var(--serif); font-size:22px; font-weight:500; letter-spacing:-.03em; }
-.smap-node[data-state='lit'] .smap-label,.smap-node:hover .smap-label { fill:var(--fg); }
-.smap-node[data-state='lit'] .smap-pin { fill:var(--fg); }
+.smap-node[data-state='active'] .smap-label,.smap-node[data-state='lit'] .smap-label { fill:var(--fg); }
+.smap-node[data-state='active'] .smap-pin,.smap-node[data-state='lit'] .smap-pin { fill:var(--fg); }
 /* Draw-in: edges use pathLength=1, so a dash of 1 is the whole edge. */
 .smap-svg[data-draw='pending'] .smap-edge { stroke-dasharray:1; stroke-dashoffset:1; }
-.smap-svg[data-draw='pending'] .smap-label,.smap-svg[data-draw='pending'] .smap-pin { opacity:0; }
+.smap-svg[data-draw='pending'] .smap-label,.smap-svg[data-draw='pending'] .smap-pin,.smap-svg[data-draw='pending'] .smap-dot { opacity:0; }
 .smap-svg[data-draw='run'] .smap-edge { stroke-dasharray:1; stroke-dashoffset:0; transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1) var(--draw-delay, 0ms); }
-.smap-svg[data-draw='run'] .smap-label,.smap-svg[data-draw='run'] .smap-pin { transition:opacity .5s ease .2s; }
+.smap-svg[data-draw='run'] .smap-label,.smap-svg[data-draw='run'] .smap-pin,.smap-svg[data-draw='run'] .smap-dot { transition:opacity .5s ease .2s; }
+.smap-hint { margin:14px 0 0; text-align:center; color:var(--muted); transition:opacity .25s ease; }
+.smap-hint[data-hidden='true'] { opacity:0; }
+/* Explanation card: absolutely placed inside .smap-stage by JS, never catches the pointer. */
+.smap-card { position:absolute; z-index:5; left:0; top:0; width:min(336px, calc(100% - 24px)); padding:16px 18px; background:var(--bg); border:1px solid var(--line); border-top:2px solid var(--card-accent, var(--fg)); pointer-events:none; opacity:0; visibility:hidden; transform:translateY(4px); transition:opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
+.smap-card[data-open='true'] { opacity:1; visibility:visible; transform:none; transition:opacity .18s ease, transform .18s ease, visibility 0s; }
+.smap-card-eyebrow { margin:0 0 10px; color:var(--muted); }
+.smap-card-title { margin:0 0 10px; font-size:1.25rem; line-height:1.05; letter-spacing:-.03em; font-weight:500; text-transform:uppercase; }
+.smap-card-body { max-width:300px; margin:0; font-size:15px; line-height:1.55; color:var(--fg); }
+.smap-card-footer { margin:12px 0 0; color:var(--muted); line-height:1.5; }
+.smap-card-hint { margin:12px 0 0; color:var(--fg); }
 /* Mobile: tap-to-trace */
 .smap-chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:10px; scrollbar-width:none; }
 .smap-chips::-webkit-scrollbar { display:none; }
@@ -282,9 +297,14 @@ button { color:inherit; font:inherit; }
 .smap-row-cap { padding:4px 7px; border:1px solid var(--line); color:var(--muted); }
 .smap-row-cap.is-selected { border-color:var(--fg); color:var(--fg); }
 .smap-archive-link { gap:10px; }
+/* Mobile: explanation for the selected chip */
+.smap-explain { margin:14px 0 4px; padding:14px 16px; border:1px solid var(--line); border-top:2px solid var(--fg); }
+.smap-explain .smap-card-body { max-width:none; }
+.smap-explain .smap-archive-link { margin-top:14px; }
 @media (prefers-reduced-motion:reduce) {
   .smap-svg[data-draw] .smap-edge { stroke-dasharray:none; stroke-dashoffset:0; }
-  .smap-svg[data-draw] .smap-label,.smap-svg[data-draw] .smap-pin { opacity:1; }
+  .smap-svg[data-draw] .smap-label,.smap-svg[data-draw] .smap-pin,.smap-svg[data-draw] .smap-dot { opacity:1; }
+  .smap-card,.smap-card[data-open='true'] { transform:none; }
 }
 
 /* ---------- /work toolbar, filter chips, empty state (Sprint 8) ---------- */

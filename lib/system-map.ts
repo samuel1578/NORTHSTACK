@@ -21,7 +21,11 @@ export const technologies: { id: TechnologyId; label: string; aliases: string[] 
   { id: 'motion', label: 'Motion', aliases: ['Motion', 'Framer Motion'] },
 ]
 
-const technologyByAlias = new Map(technologies.flatMap((tech) => tech.aliases.map((alias) => [alias, tech.id] as const)))
+/** Where a technology id differs from its key in `technologyCopy` (lib/system-map-copy.ts). */
+export const technologyCopyKeys: Partial<Record<TechnologyId, string>> = { nextjs: 'next.js' }
+export const technologyCopyKey = (id: TechnologyId) => technologyCopyKeys[id] ?? id
+
+const technologyByAlias =new Map(technologies.flatMap((tech) => tech.aliases.map((alias) => [alias, tech.id] as const)))
 const technologyLabels = Object.fromEntries(technologies.map((tech) => [tech.id, tech.label])) as Record<TechnologyId, string>
 
 export const isCapability = (value: string | null): value is Capability =>
