@@ -37,6 +37,8 @@ import {
   type Offsets,
 } from '@/lib/system-map-layout'
 import { FINE_POINTER, REDUCED_MOTION, useMediaQuery } from '@/lib/use-media-query'
+import { useStickyProgress } from '@/lib/use-sticky-progress'
+import { SectionLabel } from './section-label'
 
 /** What the map needs to know about each project beyond its node. */
 export type MapProject = Pick<Project, 'slug' | 'title' | 'archiveCode' | 'delivery' | 'oneLiner' | 'stack' | 'capabilities'>
@@ -62,7 +64,6 @@ const CARD_MAX_W = 320
 const CARD_STACK_ITEMS = 4
 const CARD_TITLES = 2
 
-const pad = (n: number) => String(n).padStart(2, '0')
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 /** "a", "a and b", "a, b and c" */
 const listOf = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`)
@@ -560,81 +561,309 @@ function Constellation({ map, projects }: { map: SystemMapData; projects: Map<st
   )
 }
 
-/* ---------- Mobile: tap-to-trace ---------- */
+/* ---------- Mobile: vertical constellation ---------- */
 
-function TraceList({ map, projects }: { map: SystemMapData; projects: Map<string, MapProject> }) {
-  const [selected, setSelected] = useState<string | null>(null)
-  const chips = [...map.capabilities, ...map.technologies]
+/** Draw-in: 700ms per edge, each edge 20ms after the previous; nodes fade up 30ms apart. */
+const VMAP_DRAW_MS = 700
+const VMAP_EDGE_STAGGER_MS = 20
+const VMAP_FADE_STAGGER_MS = 30
+/** The curve leaves the project dot this far to the left (px), so it clears the dot before turning. */
+const VMAP_CURVE_PULL = 30
+
+type TraceMode = 'auto' | 'tap'
+
+/** Layout offset of `el` inside `root` (a positioned ancestor). Ignores transforms, so fade-ups don't skew it. */
+function offsetWithin(el: HTMLElement, root: HTMLElement) {
+  let x = 0
+  let y = 0
+  let node: HTMLElement | null = el
+  while (node && node !== root) {
+    x += node.offsetLeft
+    y += node.offsetTop
+    node = node.offsetParent as HTMLElement | null
+  }
+  return { x, y }
+}
+
+function sheetCopy(node: MapNode, projects: Map<string, MapProject>, linked: MapNode[]) {
+  const { eyebrow, title, body } = explain(node, projects, linked)
+  return { eyebrow, title, body, link: node.kind === 'project' ? 'Open case study ↗' : 'See these projects ↗' }
+}
+
+const SHEET_EMPTY = 'Tap any capability, project or technology to see how it connects.'
+
+function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<string, MapProject> }) {
+  const reducedMotion = useMediaQuery(REDUCED_MOTION)
+
+  const section = useRef<HTMLDivElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const probe = useRef<HTMLDivElement>(null)
+  /** Line anchors: the chip buttons, and each project's dot. */
+  const anchors = useRef(new Map<string, HTMLElement>())
+  const paths = useRef(new Map<string, SVGPathElement>())
+
+  /** The stage fits under the header: only then is it pinned (and never under reduced motion). */
+  const [fits, setFits] = useState(false)
+  const fitsRef = useRef(false)
+  const pinned = fits && !reducedMotion
+  const pinnedRef = useRef(false)
+  useEffect(() => {
+    pinnedRef.current = pinned
+  }, [pinned])
+
+  const [mode, setMode] = useState<TraceMode>('auto')
+  const [tapped, setTapped] = useState<string | null>(null)
+  const [autoIndex, setAutoIndex] = useState(0)
+  const autoIndexRef = useRef(0)
+  const [draw, setDraw] = useState<'pending' | 'run' | 'done'>('pending')
+
+  const count = map.projects.length
+  const neighbours = useMemo(() => adjacency(map.edges), [map.edges])
   const byId = useMemo(() => new Map(map.nodes.map((node) => [node.id, node])), [map.nodes])
-  const links = useMemo(() => {
-    const result = new Map<string, Set<string>>()
-    for (const edge of map.edges) {
-      if (!result.has(edge.source)) result.set(edge.source, new Set())
-      result.get(edge.source)!.add(edge.target)
+
+  /* ---------- Measure: stage fit, and every edge path written straight to the DOM ---------- */
+
+  const measure = useCallback(() => {
+    const sectionEl = section.current
+    const stageEl = stage.current
+    const probeEl = probe.current
+    if (!sectionEl || !stageEl || !probeEl) return
+    const stageH = stageEl.offsetHeight
+    if (stageH === 0) return
+    sectionEl.style.setProperty('--stage-h', `${stageH}px`)
+    const nextFits = stageH <= probeEl.offsetHeight
+    if (nextFits !== fitsRef.current) {
+      fitsRef.current = nextFits
+      setFits(nextFits)
     }
-    return result
+
+    for (const edge of map.edges) {
+      const path = paths.current.get(edge.id)
+      const from = anchors.current.get(edge.source)
+      const to = anchors.current.get(edge.target)
+      if (!path || !from || !to) continue
+      const a = offsetWithin(from, stageEl)
+      const b = offsetWithin(to, stageEl)
+      const dotX = a.x + from.offsetWidth / 2
+      const dotY = a.y + from.offsetHeight / 2
+      const chipX = b.x + to.offsetWidth / 2
+      // Capabilities sit above the projects (bottom centre), technologies below (top centre).
+      const chipY = edge.target.startsWith('cap:') ? b.y + to.offsetHeight : b.y
+      const midY = (dotY + chipY) / 2
+      const f = (n: number) => n.toFixed(1)
+      path.setAttribute('d', `M${f(dotX)} ${f(dotY)}C${f(dotX - VMAP_CURVE_PULL)} ${f(midY)} ${f(chipX)} ${f(midY)} ${f(chipX)} ${f(chipY)}`)
+    }
   }, [map.edges])
 
-  const selectedNode = selected ? byId.get(selected) : undefined
-  const rows = selected ? map.projects.filter((node) => links.get(node.id)?.has(selected)) : map.projects
-  const explanation = selectedNode ? explain(selectedNode, projects, rows) : null
+  useEffect(() => {
+    let cancelled = false
+    measure()
+    document.fonts?.ready.then(() => {
+      if (!cancelled) measure()
+    })
+    // The stage for width and content changes; the probe for viewport height changes.
+    const ro = new ResizeObserver(() => measure())
+    if (stage.current) ro.observe(stage.current)
+    if (probe.current) ro.observe(probe.current)
+    return () => {
+      cancelled = true
+      ro.disconnect()
+    }
+  }, [measure])
+
+  /* ---------- Auto-trace: scroll progress → project index, state only when the index changes ---------- */
+
+  useStickyProgress(section, stage, 1, (progress) => {
+    if (!pinnedRef.current) return
+    const next = Math.min(count - 1, Math.floor(progress * count))
+    if (next !== autoIndexRef.current) {
+      autoIndexRef.current = next
+      setAutoIndex(next)
+    }
+  })
+
+  /* Tap mode ends when the section has fully left the viewport. */
+  useEffect(() => {
+    const el = section.current
+    if (!el) return
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) return
+      setMode('auto')
+      setTapped(null)
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  /* ---------- Draw-in, once, on first entry ---------- */
+
+  useEffect(() => {
+    if (draw !== 'pending') return
+    if (reducedMotion) {
+      setDraw('done')
+      return
+    }
+    const el = stage.current
+    if (!el) return
+    let timer = 0
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        io.disconnect()
+        setDraw('run')
+        timer = window.setTimeout(() => setDraw('done'), VMAP_DRAW_MS + VMAP_EDGE_STAGGER_MS * map.edges.length + 100)
+      },
+      { threshold: 0.15 },
+    )
+    io.observe(el)
+    return () => {
+      io.disconnect()
+      window.clearTimeout(timer)
+    }
+  }, [draw, reducedMotion, map.edges.length])
+
+  /* ---------- Selection ---------- */
+
+  function tap(id: string) {
+    if (mode === 'tap' && tapped === id) {
+      setTapped(null)
+      return
+    }
+    setMode('tap')
+    setTapped(id)
+  }
+
+  // Unpinned (too tall, or reduced motion): the first project until something is tapped.
+  const active = mode === 'tap' ? tapped : (map.projects[pinned ? autoIndex : 0]?.id ?? null)
+  const activeNode = active ? byId.get(active) : undefined
+  const lit = active ? new Set([active, ...(neighbours.get(active) ?? [])]) : null
+  const litColor = activeNode?.kind === 'project' ? activeNode.accent : undefined
+  const nodeState = (id: string) => (lit ? (id === active ? 'active' : lit.has(id) ? 'lit' : 'dim') : undefined)
+  const edgeState = (edge: MapEdge) => (active ? (edge.source === active || edge.target === active ? 'lit' : 'dim') : undefined)
+  const linkedProjects = (node: MapNode) => map.projects.filter((item) => neighbours.get(node.id)?.has(item.id))
+
+  const modeLabel = mode === 'tap' ? (tapped ? 'Tap again to clear' : 'Tap to trace') : pinned ? 'Scroll to trace' : 'Tap to trace'
+  const sheet = activeNode ? sheetCopy(activeNode, projects, linkedProjects(activeNode)) : null
+
+  const anchorRef = (id: string) => (el: HTMLElement | null) => {
+    if (el) anchors.current.set(id, el)
+    else anchors.current.delete(id)
+  }
+
+  let fadeIndex = 0
+  const fade = () => ({ '--fade-delay': `${fadeIndex++ * VMAP_FADE_STAGGER_MS}ms` }) as CSSProperties
+
+  function chip(node: MapNode) {
+    return (
+      <button
+        key={node.id}
+        ref={anchorRef(node.id)}
+        type="button"
+        className="mono vmap-chip vmap-fade"
+        style={fade()}
+        data-state={nodeState(node.id)}
+        aria-pressed={active === node.id}
+        aria-label={nodeLabel(node).replace(', case study', '')}
+        onClick={() => tap(node.id)}
+      >
+        {node.label} · {node.count}
+      </button>
+    )
+  }
 
   return (
-    <div className="smap-trace">
-      <div className="smap-chips" role="group" aria-label="Trace a capability or technology">
-        {chips.map((node) => (
-          <button
-            type="button"
-            key={node.id}
-            className={cx('mono smap-chip', node.kind === 'technology' && 'is-tech')}
-            aria-pressed={selected === node.id}
-            onClick={() => setSelected((current) => (current === node.id ? null : node.id))}
-          >
-            {node.label} · {node.count}
-          </button>
-        ))}
-      </div>
+    <div
+      ref={section}
+      className="vmap"
+      data-pinned={pinned ? 'true' : undefined}
+      style={{ '--count': count } as CSSProperties}
+    >
+      <div ref={probe} className="vmap-probe" aria-hidden="true" />
+      <div ref={stage} className="vmap-stage" data-draw={draw}>
+        <svg
+          className="vmap-lines"
+          aria-hidden="true"
+          focusable="false"
+          style={litColor ? ({ '--edge-lit': litColor } as CSSProperties) : undefined}
+        >
+          {map.edges.map((edge, i) => (
+            <path
+              key={edge.id}
+              ref={(el) => {
+                if (el) paths.current.set(edge.id, el)
+                else paths.current.delete(edge.id)
+              }}
+              className="vmap-edge"
+              pathLength={1}
+              data-state={edgeState(edge)}
+              style={{ '--draw-delay': `${i * VMAP_EDGE_STAGGER_MS}ms` } as CSSProperties}
+            />
+          ))}
+        </svg>
 
-      <div className="smap-explain-region" aria-live="polite">
-        {explanation && selectedNode && (
-          <div className="smap-explain">
-            <p className="mono smap-card-eyebrow">{explanation.eyebrow}</p>
-            <p className="smap-card-body">{explanation.body}</p>
-            <Link href={selectedNode.href} className="btn-link smap-archive-link">
-              View in archive ↗
-            </Link>
-          </div>
-        )}
-      </div>
+        <div className="vmap-kicker mono">
+          <span>
+            <SectionLabel number="04">System map</SectionLabel>
+          </span>
+          <span>{modeLabel}</span>
+        </div>
 
-      <p className="mono smap-trace-status">
-        {selectedNode
-          ? `${selectedNode.label} / ${pad(rows.length)} ${rows.length === 1 ? 'record' : 'records'}`
-          : `All records / ${pad(rows.length)}`}
-      </p>
+        <div className="vmap-cloud" role="group" aria-label="Capabilities">
+          {map.capabilities.map(chip)}
+        </div>
 
-      <ul className="smap-rows">
-        {rows.map((node) => {
-          const caps = map.capabilities.filter((cap) => links.get(node.id)?.has(cap.id))
-          return (
+        <ul className="vmap-projects" aria-label="Projects">
+          {map.projects.map((node) => (
             <li key={node.id}>
-              <Link href={node.href} className="smap-row" style={{ '--project-accent': node.accent } as CSSProperties}>
-                <span className="smap-row-title">
-                  <span className="accent-dot" aria-hidden="true" />
-                  {node.label}
-                </span>
-                <span className="smap-row-caps">
-                  {caps.map((cap) => (
-                    <span key={cap.id} className={cx('mono smap-row-cap', cap.id === selected && 'is-selected')}>
-                      {cap.label}
-                    </span>
-                  ))}
-                </span>
-              </Link>
+              <button
+                type="button"
+                className="vmap-project vmap-fade"
+                style={{ ...fade(), '--project-accent': node.accent } as CSSProperties}
+                data-state={nodeState(node.id)}
+                aria-pressed={active === node.id}
+                onClick={() => tap(node.id)}
+              >
+                <span ref={anchorRef(node.id)} className="accent-dot vmap-dot" aria-hidden="true" />
+                <span className="vmap-project-title">{node.label}</span>
+              </button>
             </li>
-          )
-        })}
-      </ul>
+          ))}
+        </ul>
+
+        <div className="vmap-cloud" role="group" aria-label="Technologies">
+          {map.technologies.map(chip)}
+        </div>
+
+        {/* Every explanation is laid out invisibly in the same cell, so the sheet keeps the height of the tallest
+            and the stage never changes size as the selection moves. */}
+        <div className="vmap-sheet">
+          {map.nodes.map((node) => {
+            const copy = sheetCopy(node, projects, linkedProjects(node))
+            return (
+              <div key={node.id} className="vmap-sheet-sizer" aria-hidden="true">
+                <p className="mono vmap-sheet-eyebrow">{copy.eyebrow}</p>
+                <p className="vmap-sheet-title">{copy.title}</p>
+                <p className="vmap-sheet-body">{copy.body}</p>
+                <span className="mono vmap-sheet-link">{copy.link}</span>
+              </div>
+            )
+          })}
+          <div className="vmap-sheet-live" aria-live="polite">
+            {sheet && activeNode ? (
+              <>
+                <p className="mono vmap-sheet-eyebrow">{sheet.eyebrow}</p>
+                <p className="vmap-sheet-title">{sheet.title}</p>
+                <p className="vmap-sheet-body">{sheet.body}</p>
+                <Link href={activeNode.href} className="mono vmap-sheet-link">
+                  {sheet.link}
+                </Link>
+              </>
+            ) : (
+              <p className="vmap-sheet-body">{SHEET_EMPTY}</p>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -642,11 +871,11 @@ function TraceList({ map, projects }: { map: SystemMapData; projects: Map<string
 /* ---------- Public component ---------- */
 
 /**
- * Home "System map". Server-renders the tap-to-trace list; wide screens swap to the SVG constellation on mount.
+ * Home "System map". Server-renders the vertical (mobile) map; wide screens swap to the SVG constellation on mount.
  * Only one layout is ever in the DOM.
  */
 export function SystemMap({ map, projects }: { map: SystemMapData; projects: MapProject[] }) {
   const wide = useMediaQuery(WIDE)
   const bySlug = useMemo(() => new Map(projects.map((project) => [project.slug, project])), [projects])
-  return wide ? <Constellation map={map} projects={bySlug} /> : <TraceList map={map} projects={bySlug} />
+  return wide ? <Constellation map={map} projects={bySlug} /> : <VerticalMap map={map} projects={bySlug} />
 }
