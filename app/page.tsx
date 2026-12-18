@@ -20,9 +20,11 @@ export default function Home() {
   const selected = getFeaturedProjects(3)
   const published = getPublishedProjects()
   const map = buildSystemMap(published)
-  const mapProjects = published.map(({ slug, title, archiveCode, delivery, oneLiner, stack, capabilities }) => ({
+  const mapProjects = published.map(({ slug, title, client, archiveCode, delivery, oneLiner, stack, capabilities, assets }) => ({
     slug,
     title,
+    client,
+    logo: assets.logoLight ?? assets.logoDark,
     archiveCode,
     delivery,
     oneLiner,

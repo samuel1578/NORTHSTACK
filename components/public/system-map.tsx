@@ -41,7 +41,10 @@ import { useStickyProgress } from '@/lib/use-sticky-progress'
 import { SectionLabel } from './section-label'
 
 /** What the map needs to know about each project beyond its node. */
-export type MapProject = Pick<Project, 'slug' | 'title' | 'archiveCode' | 'delivery' | 'oneLiner' | 'stack' | 'capabilities'>
+export type MapProject = Pick<Project, 'slug' | 'title' | 'client' | 'archiveCode' | 'delivery' | 'oneLiner' | 'stack' | 'capabilities'> & {
+  /** logoLight, else logoDark. Mobile map badge only. */
+  logo?: string
+}
 
 /* ---------- Tuning ---------- */
 
@@ -606,6 +609,79 @@ function SheetBody({ lead, rest }: { lead: string; rest: string }) {
   )
 }
 
+/* ---------- Mobile: logo badge beside the first project rows ---------- */
+
+/** The badge circle is cream in both themes: most logos are dark on transparent or white. */
+const BADGE_CREAM = '#FDF6E8'
+const BADGE_INK = '#1B1B1B'
+/** Rows the badge sits beside; gap to their titles; smallest badge before it is hidden. */
+const BADGE_ROWS = 4
+const BADGE_CLEAR = 12
+const BADGE_MIN = 88
+/** Badge top offset inside the list, and the space its label takes under the circle (gap + line). */
+const BADGE_TOP = 4
+const BADGE_LABEL_SPACE = 20
+const BADGE_MINI = 4
+/** Content swap: out, then in. */
+const BADGE_OUT_MS = 180
+
+function relativeLuminance(hex: string) {
+  const value = hex.replace('#', '')
+  const full = value.length === 3 ? [...value].map((c) => c + c).join('') : value
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(full.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** The project's accent when it reaches 3:1 on the cream badge, otherwise ink. */
+function initialsColor(accent: string | undefined) {
+  if (!accent || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) return BADGE_INK
+  const a = relativeLuminance(accent)
+  const cream = relativeLuminance(BADGE_CREAM)
+  return (Math.max(a, cream) + 0.05) / (Math.min(a, cream) + 0.05) >= 3 ? accent : BADGE_INK
+}
+
+/** An acronym in parentheses (title, then client: "… (GPCC)"), else the first letters of up to three words. */
+function projectInitials(project: MapProject | undefined, fallback: string) {
+  const acronym = /\(([A-Z0-9]{2,6})\)/
+  const found = (project && (acronym.exec(project.title) ?? acronym.exec(project.client))) || null
+  if (found) return found[1]
+  return (project?.title ?? fallback)
+    .split(/\s+/)
+    .map((word) => /[A-Za-z0-9]/.exec(word)?.[0])
+    .filter(Boolean)
+    .slice(0, 3)
+    .join('')
+    .toUpperCase()
+}
+
+/** A logo, or the initials when there is none. `size` is only the img's intrinsic hint: CSS sizes it. */
+function BadgeMark({ node, project, size, className }: { node: MapNode; project?: MapProject; size: number; className: string }) {
+  if (project?.logo) {
+    return <img className={`${className}-logo`} src={project.logo} width={size} height={size} decoding="async" alt="" />
+  }
+  return (
+    <span className={`${className}-initials`} style={{ color: initialsColor(node.accent) }}>
+      {projectInitials(project, node.label)}
+    </span>
+  )
+}
+
+function BadgeContent({ node, projects, linked }: { node: MapNode; projects: Map<string, MapProject>; linked: MapNode[] }) {
+  if (node.kind === 'project') return <BadgeMark node={node} project={projects.get(node.key)} size={96} className="map-badge" />
+  return (
+    <span className="map-badge-grid">
+      {linked.slice(0, BADGE_MINI).map((item) => (
+        <span key={item.id} className="map-badge-mini">
+          <BadgeMark node={item} project={projects.get(item.key)} size={40} className="map-badge-mini" />
+        </span>
+      ))}
+    </span>
+  )
+}
+
 const SHEET_EMPTY = 'Tap any capability, project or technology to see how it connects.'
 
 function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<string, MapProject> }) {
@@ -617,6 +693,9 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
   /** Line anchors: the chip buttons, and each project's dot. */
   const anchors = useRef(new Map<string, HTMLElement>())
   const paths = useRef(new Map<string, SVGPathElement>())
+  const projectsWrap = useRef<HTMLDivElement>(null)
+  const badge = useRef<HTMLDivElement>(null)
+  const titles = useRef<(HTMLSpanElement | null)[]>([])
 
   /** The stage fits under the header: only then is it pinned (and never under reduced motion). */
   const [fits, setFits] = useState(false)
@@ -681,6 +760,28 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
       const f = (n: number) => n.toFixed(1)
       path.setAttribute('d', `M${f(dotX)} ${f(dotY)}C${f(dotX - VMAP_CURVE_PULL)} ${f(midY)} ${f(chipX)} ${f(midY)} ${f(chipX)} ${f(chipY)}`)
     }
+
+    // Badge: its CSS size, shrunk until it clears the titles beside it (rows 1–4 by width; any later row that
+    // reaches under it, by height, so its label stays clear too), hidden below the minimum.
+    const wrapEl = projectsWrap.current
+    const badgeEl = badge.current
+    if (wrapEl && badgeEl) {
+      badgeEl.style.removeProperty('--badge-size')
+      badgeEl.removeAttribute('data-fit')
+      const wrapW = wrapEl.clientWidth
+      let size = badgeEl.offsetWidth
+      const rows = titles.current.map((el) => {
+        if (!el) return null
+        const at = offsetWithin(el, wrapEl)
+        return { right: at.x + el.offsetWidth, top: at.y }
+      })
+      for (const row of rows.slice(0, BADGE_ROWS)) if (row) size = Math.min(size, wrapW - row.right - BADGE_CLEAR)
+      for (const row of rows.slice(BADGE_ROWS)) {
+        if (row && row.right + BADGE_CLEAR > wrapW - size) size = Math.min(size, row.top - BADGE_TOP - BADGE_LABEL_SPACE)
+      }
+      if (size < BADGE_MIN) badgeEl.dataset.fit = 'none'
+      else if (size < badgeEl.offsetWidth) badgeEl.style.setProperty('--badge-size', `${Math.floor(size)}px`)
+    }
   }, [map.edges])
 
   useEffect(() => {
@@ -722,6 +823,24 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
     io.observe(el)
     return () => io.disconnect()
   }, [])
+
+  /* Preload the logos on first entry, so badge swaps never flash empty. */
+  useEffect(() => {
+    const el = section.current
+    if (!el) return
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      io.disconnect()
+      for (const project of projects.values()) {
+        if (!project.logo) continue
+        const img = new Image()
+        img.decoding = 'async'
+        img.src = project.logo
+      }
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [projects])
 
   /* ---------- Draw-in, once, on first entry ---------- */
 
@@ -769,6 +888,33 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
   const nodeState = (id: string) => (lit ? (id === active ? 'active' : lit.has(id) ? 'lit' : 'dim') : undefined)
   const edgeState = (edge: MapEdge) => (active ? (edge.source === active || edge.target === active ? 'lit' : 'dim') : undefined)
   const linkedProjects = (node: MapNode) => map.projects.filter((item) => neighbours.get(node.id)?.has(item.id))
+
+  /* Badge: the content it shows lags the selection by the 180ms fade-out, once per change (never per frame). */
+  const [badgeShown, setBadgeShown] = useState<{ id: string | null; out: boolean }>({ id: active, out: false })
+  const badgeWasVisible = useRef(active !== null)
+  useEffect(() => {
+    const wasVisible = badgeWasVisible.current
+    badgeWasVisible.current = active !== null
+    // Cleared: the badge hides with its last content.
+    if (!active || active === badgeShown.id) return
+    if (reducedMotion || !wasVisible || !badgeShown.id) {
+      setBadgeShown({ id: active, out: false })
+      return
+    }
+    setBadgeShown((current) => (current.out ? current : { ...current, out: true }))
+    const timer = window.setTimeout(() => setBadgeShown({ id: active, out: false }), BADGE_OUT_MS)
+    return () => window.clearTimeout(timer)
+  }, [active, badgeShown.id, reducedMotion])
+  const badgeNode = badgeShown.id ? byId.get(badgeShown.id) : undefined
+  const badgeLinked = badgeNode && badgeNode.kind !== 'project' ? linkedProjects(badgeNode) : []
+  const badgeLabel = badgeNode
+    ? badgeNode.kind === 'project'
+      ? (projects.get(badgeNode.key)?.archiveCode ?? '')
+      : badgeLinked.length > BADGE_MINI
+        ? `+${badgeLinked.length - BADGE_MINI}`
+        : ''
+    : ''
+  const badgeRing = badgeNode?.kind === 'project' ? badgeNode.accent : undefined
 
   const modeLabel = mode === 'tap' ? (tapped ? 'Tap again to clear' : 'Tap to trace') : pinned ? 'Scroll to trace' : 'Tap to trace'
   const sheet = activeNode ? sheetCopy(activeNode, projects, linkedProjects(activeNode)) : null
@@ -840,8 +986,9 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
           {map.capabilities.map(chip)}
         </div>
 
+        <div ref={projectsWrap} className="vmap-projects-wrap">
         <ul className="vmap-projects" aria-label="Projects">
-          {map.projects.map((node) => (
+          {map.projects.map((node, index) => (
             <li key={node.id}>
               <button
                 type="button"
@@ -852,11 +999,38 @@ function VerticalMap({ map, projects }: { map: SystemMapData; projects: Map<stri
                 onClick={() => tap(node.id)}
               >
                 <span ref={anchorRef(node.id)} className="accent-dot vmap-dot" aria-hidden="true" />
-                <span className="vmap-project-title">{node.label}</span>
+                <span ref={(el) => void (titles.current[index] = el)} className="vmap-project-title">
+                  {node.label}
+                </span>
               </button>
             </li>
           ))}
         </ul>
+        {/* Decorative: the names are already in the list and the sheet. */}
+        <div ref={badge} className="map-badge" aria-hidden="true" data-visible={active ? 'true' : 'false'}>
+          <div className="map-badge-circle">
+            <svg className="map-badge-ring" viewBox="0 0 100 100" focusable="false">
+              {badgeNode && (
+                <circle
+                  key={badgeNode.id}
+                  cx="50"
+                  cy="50"
+                  r="49"
+                  pathLength={1}
+                  vectorEffect="non-scaling-stroke"
+                  style={badgeRing ? { stroke: badgeRing } : undefined}
+                />
+              )}
+            </svg>
+            <div className="map-badge-content" data-out={badgeShown.out ? 'true' : undefined}>
+              {badgeNode && <BadgeContent node={badgeNode} projects={projects} linked={badgeLinked} />}
+            </div>
+          </div>
+          <p className="mono map-badge-label" data-out={badgeShown.out ? 'true' : undefined}>
+            {badgeLabel}
+          </p>
+        </div>
+        </div>
 
         <div className="vmap-cloud" role="group" aria-label="Technologies">
           {map.technologies.map(chip)}

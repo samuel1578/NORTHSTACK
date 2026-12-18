@@ -306,7 +306,8 @@ button { color:inherit; font:inherit; }
 .vmap-chip[data-state='lit'] { border-color:var(--fg); }
 .vmap-chip[aria-pressed='true'] { background:var(--fg); border-color:var(--fg); color:var(--bg); }
 .vmap-chip[data-state='dim'],.vmap-project[data-state='dim'] { opacity:.22; }
-.vmap-projects { margin:34px 0; padding:0 0 0 14px; list-style:none; }
+.vmap-projects-wrap { position:relative; z-index:1; margin:34px 0; }
+.vmap-projects { margin:0; padding:0 0 0 14px; list-style:none; }
 .vmap-project { display:flex; align-items:center; gap:10px; width:100%; min-height:40px; padding:0; border:0; background:none; color:var(--fg); font:500 17px/1.1 var(--serif); letter-spacing:-.02em; text-align:left; cursor:pointer; transition:opacity .25s ease; }
 .vmap-project-title { padding-right:6px; background:var(--bg); }
 .vmap-project[aria-pressed='true'] .vmap-project-title { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
@@ -326,13 +327,33 @@ button { color:inherit; font:inherit; }
 .vmap-stage[data-density='compact'] .vmap-kicker { padding-bottom:8px; margin-bottom:8px; }
 .vmap-stage[data-density='compact'] .vmap-cloud { gap:5px; }
 .vmap-stage[data-density='compact'] .vmap-chip { min-height:30px; padding:0 8px; font-size:10px; letter-spacing:.02em; }
-.vmap-stage[data-density='compact'] .vmap-projects { margin:14px 0; }
+.vmap-stage[data-density='compact'] .vmap-projects-wrap { margin:14px 0; }
 .vmap-stage[data-density='compact'] .vmap-project { min-height:32px; font-size:16px; }
 .vmap-stage[data-density='compact'] .vmap-sheet { margin-top:8px; padding:10px 14px; }
 .vmap-stage[data-density='compact'] .vmap-sheet-eyebrow,.vmap-stage[data-density='compact'] .vmap-sheet-title { margin-bottom:6px; }
 .vmap-stage[data-density='compact'] .vmap-sheet-title { font-size:16px; }
 .vmap-stage[data-density='compact'] .vmap-sheet-body { margin-bottom:8px; font-size:13px; line-height:1.4; }
 .vmap-stage[data-density='compact'] .vmap-sheet-rest { display:none; }
+/* Logo badge: right of rows 1–4, above the lines. Cream in both themes (most logos are dark). JS shrinks it via
+   --badge-size to clear the titles, or hides it (data-fit="none"). */
+.map-badge { --badge-size:clamp(104px, 32vw, 136px); position:absolute; z-index:2; top:4px; right:0; width:var(--badge-size); pointer-events:none; transition:opacity 260ms cubic-bezier(.2,.7,.2,1), transform 260ms cubic-bezier(.2,.7,.2,1); }
+.map-badge[data-visible='false'] { opacity:0; transform:scale(.9); }
+.map-badge[data-fit='none'] { display:none; }
+.map-badge-circle { position:relative; width:var(--badge-size); height:var(--badge-size); border:1px solid var(--line); border-radius:50%; background:var(--brand-cream); }
+/* Accent ring: 4px outside the circle, 2px wide (r=50 of a box 6px outside the padding box). Redraws per change. */
+.map-badge-ring { position:absolute; inset:-6px; width:calc(100% + 12px); height:calc(100% + 12px); overflow:visible; transform:rotate(-90deg); }
+.map-badge-ring circle { fill:none; stroke:var(--fg); stroke-width:2; stroke-dasharray:1; stroke-dashoffset:0; animation:map-badge-ring 600ms cubic-bezier(.2,.7,.2,1); }
+@keyframes map-badge-ring { from { stroke-dashoffset:1; } }
+.map-badge-content { position:absolute; inset:0; display:grid; place-items:center; overflow:hidden; border-radius:50%; transition:opacity 260ms cubic-bezier(.2,.7,.2,1), transform 260ms cubic-bezier(.2,.7,.2,1); }
+.map-badge-label { margin:6px 0 0; color:var(--muted); line-height:14px; text-align:center; transition:opacity 260ms cubic-bezier(.2,.7,.2,1), transform 260ms cubic-bezier(.2,.7,.2,1); }
+.map-badge-content[data-out='true'],.map-badge-label[data-out='true'] { opacity:0; transform:scale(.92); transition-duration:180ms; transition-timing-function:ease; }
+.map-badge-logo { width:68%; height:68%; object-fit:contain; }
+.map-badge-initials { font:500 clamp(28px, calc(var(--badge-size) * .25), 34px)/1 var(--serif); letter-spacing:-.03em; }
+/* Capability or technology: 2×2 mini badges, each 40% of the circle, kept inside it. */
+.map-badge-grid { display:grid; grid-template-columns:repeat(2, 40%); gap:2%; place-content:center; width:100%; height:100%; }
+.map-badge-mini { display:grid; place-items:center; aspect-ratio:1; overflow:hidden; border:1px solid var(--line); border-radius:50%; background:var(--brand-cream); }
+.map-badge-mini-logo { width:68%; height:68%; object-fit:contain; }
+.map-badge-mini-initials { font:500 calc(var(--badge-size) * .1)/1 var(--serif); letter-spacing:-.02em; }
 /* Draw-in, once: lines draw 20ms apart, nodes fade up 30ms apart. Hidden only once JS is running. */
 .vmap-stage[data-draw='pending'] .vmap-edge { stroke-dasharray:1; stroke-dashoffset:1; }
 .js-reveal .vmap-stage[data-draw='pending'] .vmap-fade { opacity:0; transform:translateY(8px); }
