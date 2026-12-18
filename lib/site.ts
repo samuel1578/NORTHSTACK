@@ -41,6 +41,22 @@ export const site: SiteConfig = {
   },
 }
 
+/** Local studio time for status readouts, e.g. "ACCRA 14:32 GMT". */
+export function siteClock(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: site.timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZoneName: 'short',
+  }).formatToParts(date)
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${site.city} ${part('hour')}:${part('minute')} ${part('timeZoneName')}`.toUpperCase()
+}
+
+/** Short availability word for tight spaces; the full label when closed. */
+export const availabilityShort = site.availability.open ? 'Available' : site.availability.label
+
 export type ContactLink = {
   key: keyof SiteContact
   label: string

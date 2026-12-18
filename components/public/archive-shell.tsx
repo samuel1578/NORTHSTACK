@@ -2,13 +2,24 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowUpRight, Menu, Monitor, Moon, Sun, X } from 'lucide-react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  type TransitionEvent,
+} from 'react'
+import { ArrowUpRight, Monitor, Moon, Sun, X } from 'lucide-react'
 import { cx, navItems } from '@/lib/data'
-import { getContactLinks, site } from '@/lib/site'
+import { availabilityShort, getContactLinks, site, siteClock } from '@/lib/site'
 import { LIGHT_QUERY, THEME_STORAGE_KEY, type ResolvedTheme, type ThemePref } from '@/lib/theme'
 import { sectionLabel } from './section-label'
 import { NorthStackMark } from '@/components/brand/northstack-mark'
+import { ParticleMark } from '@/components/brand/particle-mark'
 
 /* ---------- Theme ---------- */
 
@@ -109,13 +120,55 @@ function isActive(pathname: string, href: string) {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-function MobileMenu({ pathname, onClose }: { pathname: string; onClose: () => void }) {
+/* Menu timings (ms). The CSS uses the same values; these drive the exit fallback. */
+/** Links leave together before the panel closes. */
+const LINK_EXIT_MS = 250
+/** A tapped link holds its nudge this long before the exit starts. */
+const TAP_HOLD_MS = 200
+/** If the panel's clip-path transitionend never arrives, unmount this long after the panel starts closing. */
+const EXIT_FALLBACK_MS = 600
+const CLOCK_EVERY_MS = 15_000
+
+type MenuState = {
+  /** The route the menu was opened on. Navigating away from it starts the exit. */
+  openOn: string
+  closing: boolean
+  /** The tapped link, if the exit was started by one. */
+  tapped: string | null
+  /** Centre of the trigger in viewport px: the clip-path circle grows from and shrinks back into it. */
+  x: number
+  y: number
+}
+
+function useSiteClock() {
+  const [clock, setClock] = useState(() => siteClock())
+  useEffect(() => {
+    const id = window.setInterval(() => setClock(siteClock()), CLOCK_EVERY_MS)
+    return () => window.clearInterval(id)
+  }, [])
+  return clock
+}
+
+function MobileMenu({
+  menu,
+  closing,
+  onClose,
+  onTap,
+  onExited,
+}: {
+  menu: MenuState
+  closing: boolean
+  onClose: () => void
+  onTap: (href: string) => void
+  onExited: () => void
+}) {
   const dialog = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const clock = useSiteClock()
+  const exitDelay = menu.tapped ? TAP_HOLD_MS : 0
 
+  // Mounted for the menu's whole life, including the exit: scroll lock, Escape, and closing on wide viewports.
   useEffect(() => {
-    closeButton.current?.focus()
-
     const { overflow } = document.body.style
     document.body.style.overflow = 'hidden'
 
@@ -137,6 +190,24 @@ function MobileMenu({ pathname, onClose }: { pathname: string; onClose: () => vo
     }
   }, [onClose])
 
+  // Focus the close button on open, and again if the menu is reopened mid-exit.
+  useEffect(() => {
+    if (!closing) closeButton.current?.focus()
+  }, [closing])
+
+  // Exit: unmount on the panel's clip-path transitionend (below), or after the fallback. No animation, no wait.
+  useEffect(() => {
+    if (!closing) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const id = window.setTimeout(onExited, reduced ? 0 : exitDelay + LINK_EXIT_MS + EXIT_FALLBACK_MS)
+    return () => window.clearTimeout(id)
+  }, [closing, exitDelay, onExited])
+
+  function onTransitionEnd(event: TransitionEvent<HTMLDivElement>) {
+    if (closing && event.target === event.currentTarget && event.propertyName === 'clip-path') onExited()
+  }
+
+  // Focus stays trapped through the exit: the dialog is still mounted and still handles Tab.
   function trapFocus(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Tab' || !dialog.current) return
     const items = Array.from(dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE))
@@ -160,8 +231,16 @@ function MobileMenu({ pathname, onClose }: { pathname: string; onClose: () => vo
       role="dialog"
       aria-modal="true"
       aria-label="Site navigation"
+      data-state={closing ? 'closing' : 'open'}
+      data-tapped={menu.tapped ? '' : undefined}
+      style={{ '--menu-x': `${menu.x}px`, '--menu-y': `${menu.y}px` } as CSSProperties}
       onKeyDown={trapFocus}
+      onTransitionEnd={onTransitionEnd}
     >
+      {/* Decorative and mounted with the menu, so the assembly plays on every open and the loop dies with it. */}
+      <div className="mobile-menu-mark" aria-hidden="true">
+        <ParticleMark density={0.8} trackWindow />
+      </div>
       <div className="mobile-menu-top">
         <span className="mono mobile-menu-brand">
           <NorthStackMark size={22} /> / Navigation
@@ -171,21 +250,38 @@ function MobileMenu({ pathname, onClose }: { pathname: string; onClose: () => vo
         </button>
       </div>
       <nav aria-label="Primary">
-        {navItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={isActive(pathname, item.href) ? 'page' : undefined}
-            onClick={onClose}
-          >
-            <span>{item.number}</span>
-            {item.label}
-          </Link>
-        ))}
+        {navItems.map((item, index) => {
+          const current = isActive(menu.openOn, item.href)
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cx('menu-link', menu.tapped === item.href && 'is-tapped')}
+              style={{ '--i': index } as CSSProperties}
+              aria-current={current ? 'page' : undefined}
+              onClick={() => onTap(item.href)}
+            >
+              <span className="menu-link-num">{item.number}</span>
+              <span className="menu-link-mask">
+                <span className="menu-link-text">
+                  {item.label}
+                  <span className="menu-link-arrow" aria-hidden="true">
+                    ↗
+                  </span>
+                  {current && <span className="menu-link-line" aria-hidden="true" />}
+                </span>
+              </span>
+            </Link>
+          )
+        })}
       </nav>
       <div className="mobile-menu-footer">
         <ThemeToggle />
-        <span className="mono">Digital systems archive</span>
+        <span className="mono menu-status">
+          <span>{clock}</span>
+          <span className="menu-status-dot" aria-hidden="true" />
+          <span>{availabilityShort}</span>
+        </span>
       </div>
     </div>
   )
@@ -193,13 +289,28 @@ function MobileMenu({ pathname, onClose }: { pathname: string; onClose: () => vo
 
 export function ArchiveNav() {
   const pathname = usePathname()
-  // The menu belongs to the route it was opened on, so any navigation (links, back button) closes it.
-  const [openOn, setOpenOn] = useState<string | null>(null)
-  const open = openOn === pathname
+  const [menu, setMenu] = useState<MenuState | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  // Any navigation away from the route it was opened on (links, back button) runs the same exit.
+  const closing = menu !== null && (menu.closing || menu.openOn !== pathname)
+  const expanded = menu !== null && !closing
 
-  const close = useCallback(() => {
-    setOpenOn(null)
+  function openMenu() {
+    const rect = trigger.current?.getBoundingClientRect()
+    setMenu({
+      openOn: pathname,
+      closing: false,
+      tapped: null,
+      x: rect ? rect.left + rect.width / 2 : window.innerWidth - 40,
+      y: rect ? rect.top + rect.height / 2 : 32,
+    })
+  }
+
+  const close = useCallback(() => setMenu((m) => (m && !m.closing ? { ...m, closing: true } : m)), [])
+  // Navigation is not delayed: the link's default click runs, and the route change finds the menu already closing.
+  const tap = useCallback((href: string) => setMenu((m) => (m && !m.closing ? { ...m, closing: true, tapped: href } : m)), [])
+  const exited = useCallback(() => {
+    setMenu(null)
     trigger.current?.focus()
   }, [])
 
@@ -224,13 +335,16 @@ export function ArchiveNav() {
           ref={trigger}
           type="button"
           className="menu-trigger"
-          onClick={() => setOpenOn(pathname)}
-          aria-label="Open navigation"
+          onClick={openMenu}
+          aria-label={expanded ? 'Close navigation' : 'Open navigation'}
           aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls={open ? 'mobile-menu' : undefined}
+          aria-expanded={expanded}
+          aria-controls={menu ? 'mobile-menu' : undefined}
         >
-          <Menu size={18} aria-hidden="true" />
+          <span className="menu-trigger-icon" aria-hidden="true">
+            <span />
+            <span />
+          </span>
           <span>Menu</span>
         </button>
       </header>
@@ -253,7 +367,7 @@ export function ArchiveNav() {
           <span>© NorthStack / {site.city}</span>
         </div>
       </aside>
-      {open && <MobileMenu pathname={pathname} onClose={close} />}
+      {menu && <MobileMenu menu={menu} closing={closing} onClose={close} onTap={tap} onExited={exited} />}
     </>
   )
 }

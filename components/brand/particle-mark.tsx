@@ -50,6 +50,11 @@ type Props = {
   density?: number
   /** Pointer and touch push. */
   interactive?: boolean
+  /**
+   * Listen for the pointer on the whole page (<html>) instead of the mark itself, so a mark with
+   * pointer-events: none behind other content still parts under a drag (the mobile menu).
+   */
+  trackWindow?: boolean
   /** Accessible name. Without one the mark is decorative. */
   label?: string
   ref?: Ref<ParticleMarkHandle>
@@ -59,7 +64,7 @@ type Props = {
  * The N drawn as ~900 particles on a 2D canvas: they assemble on first view, breathe at rest, part around the
  * pointer and spring back. Static under reduced motion.
  */
-export function ParticleMark({ className, density = 1, interactive = true, label, ref }: Props) {
+export function ParticleMark({ className, density = 1, interactive = true, trackWindow = false, label, ref }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const api = useRef<ParticleMarkHandle>({ reform: () => {} })
@@ -322,12 +327,13 @@ export function ParticleMark({ className, density = 1, interactive = true, label
       if (event.type === 'pointerup' && event.pointerType === 'mouse') return
       pointer.active = false
     }
+    const pointerTarget: HTMLElement = trackWindow ? document.documentElement : wrapEl
     if (interactive) {
-      wrapEl.addEventListener('pointermove', onPointer)
-      wrapEl.addEventListener('pointerdown', onPointer)
-      wrapEl.addEventListener('pointerleave', onPointerEnd)
-      wrapEl.addEventListener('pointercancel', onPointerEnd)
-      wrapEl.addEventListener('pointerup', onPointerEnd)
+      pointerTarget.addEventListener('pointermove', onPointer)
+      pointerTarget.addEventListener('pointerdown', onPointer)
+      pointerTarget.addEventListener('pointerleave', onPointerEnd)
+      pointerTarget.addEventListener('pointercancel', onPointerEnd)
+      pointerTarget.addEventListener('pointerup', onPointerEnd)
     }
     window.addEventListener(REFORM_EVENT, onReform)
 
@@ -340,15 +346,15 @@ export function ParticleMark({ className, density = 1, interactive = true, label
       document.removeEventListener('visibilitychange', onVisibility)
       schemeQuery.removeEventListener('change', onTheme)
       motionQuery.removeEventListener('change', onMotion)
-      wrapEl.removeEventListener('pointermove', onPointer)
-      wrapEl.removeEventListener('pointerdown', onPointer)
-      wrapEl.removeEventListener('pointerleave', onPointerEnd)
-      wrapEl.removeEventListener('pointercancel', onPointerEnd)
-      wrapEl.removeEventListener('pointerup', onPointerEnd)
+      pointerTarget.removeEventListener('pointermove', onPointer)
+      pointerTarget.removeEventListener('pointerdown', onPointer)
+      pointerTarget.removeEventListener('pointerleave', onPointerEnd)
+      pointerTarget.removeEventListener('pointercancel', onPointerEnd)
+      pointerTarget.removeEventListener('pointerup', onPointerEnd)
       window.removeEventListener(REFORM_EVENT, onReform)
       api.current.reform = () => {}
     }
-  }, [density, interactive])
+  }, [density, interactive, trackWindow])
 
   return (
     <div
