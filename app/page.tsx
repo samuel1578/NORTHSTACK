@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { ArrowDown } from 'lucide-react'
 import { ArchiveFooter, ArchiveNav } from '@/components/public/archive-shell'
-import { capabilities, getFeaturedProjects, projectArt } from '@/lib/data'
+import { ProjectIndex } from '@/components/public/project-index'
+import { capabilities, getFeaturedProjects } from '@/lib/data'
 
 const systemMap: { label: string; name: string; accent?: boolean }[] = [
   { label: 'NS-001 / Product', name: 'PleasureDrome', accent: true },
@@ -46,17 +47,7 @@ export default function Home() {
             <span>02 / Selected work</span>
             <span>Archive index</span>
           </div>
-          <div className="project-art art-large" style={projectArt('pleasure')} />
-          <div>
-            {selected.map((project) => (
-              <Link className="project-row" key={project.id} href={`/work/${project.slug}`}>
-                <span className="code">{project.archiveCode}</span>
-                <h2>{project.title}</h2>
-                <span className="category">{project.category}</span>
-                <span className="year">{project.year}</span>
-              </Link>
-            ))}
-          </div>
+          <ProjectIndex projects={selected} />
           <Link href="/work" className="btn-link">
             View complete archive <ArrowDown size={14} aria-hidden="true" />
           </Link>

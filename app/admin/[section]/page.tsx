@@ -1,8 +1,33 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { AdminHeader, AdminShell, Field } from '@/components/admin/admin-shell'
-import { taxonomy } from '@/lib/data'
+import { getFeaturedProjects, taxonomy } from '@/lib/data'
 import { site } from '@/lib/site'
 
 type Props = { params: Promise<{ section: string }> }
+
+/** Known sections and their titles. Titles match the `adminNav` labels so the active link highlights. */
+const sections = {
+  media: 'Media Library',
+  taxonomy: 'Taxonomy',
+  homepage: 'Homepage Curation',
+  'site-settings': 'Site Settings',
+} as const
+
+type Section = keyof typeof sections
+
+const isSection = (value: string): value is Section => Object.hasOwn(sections, value)
+
+export const dynamicParams = false
+
+export function generateStaticParams() {
+  return Object.keys(sections).map((section) => ({ section }))
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { section } = await params
+  return isSection(section) ? { title: sections[section] } : {}
+}
 
 const mediaAssets = [
   { kind: 'pleasure', color: '#7f9557' },
@@ -10,13 +35,6 @@ const mediaAssets = [
   { kind: 'brytwin', color: '#6684b7' },
   { kind: 'experiment', color: '#8a64a1' },
 ]
-
-const toTitle = (section: string) =>
-  section
-    .replaceAll('-', ' ')
-    .split(' ')
-    .map((word) => (word[0]?.toUpperCase() ?? '') + word.slice(1))
-    .join(' ')
 
 function TaxonomyPanel() {
   return (
@@ -59,6 +77,26 @@ function MediaPanel() {
   )
 }
 
+function HomepagePanel() {
+  const featured = getFeaturedProjects(3)
+  return (
+    <div className="admin-section">
+      <h2>Selected work</h2>
+      <div className="block-list">
+        {featured.map((project, index) => (
+          <div className="editor-block" key={project.id}>
+            <span>
+              {String(index + 1).padStart(2, '0')} / {project.archiveCode} / {project.title}
+            </span>
+            <span aria-hidden="true">↑ ↓ ···</span>
+          </div>
+        ))}
+      </div>
+      <p className="admin-note">Placeholder. We will connect homepage curation when the CMS lands.</p>
+    </div>
+  )
+}
+
 function SettingsPanel() {
   return (
     <div className="admin-section">
@@ -76,12 +114,16 @@ function SettingsPanel() {
 
 export default async function AdminSection({ params }: Props) {
   const { section } = await params
-  const title = toTitle(section)
+  if (!isSection(section)) notFound()
+  const title = sections[section]
 
   return (
     <AdminShell title={title}>
       <AdminHeader eyebrow={`Configuration / ${section}`} title={title} />
-      {section === 'taxonomy' ? <TaxonomyPanel /> : section === 'media' ? <MediaPanel /> : <SettingsPanel />}
+      {section === 'taxonomy' && <TaxonomyPanel />}
+      {section === 'media' && <MediaPanel />}
+      {section === 'homepage' && <HomepagePanel />}
+      {section === 'site-settings' && <SettingsPanel />}
     </AdminShell>
   )
 }

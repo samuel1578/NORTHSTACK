@@ -5,6 +5,9 @@ import { adminNav } from '@/lib/data'
 export function AdminShell({ children, title = 'Overview' }: { children: ReactNode; title?: string }) {
   return (
     <div className="admin-shell">
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <aside className="admin-side">
         <Link href="/" className="brand-mark">
           <span>NS</span>
@@ -28,7 +31,7 @@ export function AdminShell({ children, title = 'Overview' }: { children: ReactNo
         </nav>
         <div className="admin-side-note">Preview mode / No backend connected</div>
       </aside>
-      <main className="admin-content">
+      <main id="main" tabIndex={-1} className="admin-content">
         <div className="admin-top">
           <span className="admin-label">Northstack Archive Administration</span>
           <Link href="/" className="admin-top-link">

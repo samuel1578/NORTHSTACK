@@ -1,5 +1,14 @@
 export type ProjectStatus = 'draft' | 'published' | 'archived'
 
+export type ProjectGroup = 'product' | 'commerce' | 'systems' | 'experiments'
+
+export const projectGroups: { value: ProjectGroup; label: string }[] = [
+  { value: 'product', label: 'Product' },
+  { value: 'commerce', label: 'Commerce' },
+  { value: 'systems', label: 'Systems' },
+  { value: 'experiments', label: 'Experiments' },
+]
+
 export type Project = {
   id: string
   archiveCode: string
@@ -7,21 +16,24 @@ export type Project = {
   title: string
   year: number
   category: string
+  group: ProjectGroup
   tagline?: string
   summary: string
   status: ProjectStatus
   featured: boolean
   roles: string[]
   technologies: string[]
+  /** A key into `artStyles`, or a path under /public (starting with `/`) for a real image. */
   coverImage: string
+  liveUrl?: string
   accent: string
 }
 
 export const projects: Project[] = [
-  { id: '1', archiveCode: 'NS-001', slug: 'pleasuredrome', title: 'PleasureDrome', year: 2026, category: 'Membership / Community Platform', tagline: 'A private club for public joy.', summary: 'A membership system designed around belonging, discovery, and a more generous kind of digital community.', status: 'published', featured: true, roles: ['Product Design', 'Frontend', 'Backend Systems'], technologies: ['Next.js', 'Appwrite', 'Paystack'], coverImage: 'pleasure', accent: '#d7ff64' },
-  { id: '2', archiveCode: 'NS-002', slug: 'hammah', title: 'Hammah', year: 2026, category: 'Fashion Commerce System', tagline: 'Commerce with a considered point of view.', summary: 'A fashion commerce system where editorial storytelling and a precise purchasing flow occupy the same space.', status: 'published', featured: true, roles: ['Product Design', 'Frontend Engineering', 'Commerce Architecture'], technologies: ['Next.js', 'Supabase', 'Cloudflare R2'], coverImage: 'hammah', accent: '#ffb49a' },
-  { id: '3', archiveCode: 'NS-003', slug: 'brytwin-homes', title: 'BryTwin Homes', year: 2026, category: 'Property / Construction', tagline: 'A clearer way to find ground.', summary: 'A property experience that turns a complex, high-consideration journey into a confident sequence of decisions.', status: 'published', featured: true, roles: ['Product Design', 'Frontend Development'], technologies: ['React', 'TypeScript', 'Vercel'], coverImage: 'brytwin', accent: '#9db9ff' },
-  { id: '4', archiveCode: 'NS-004', slug: 'experimental-system', title: 'Experimental System', year: 2026, category: 'Creative Technology', tagline: 'Notes from the edge of the interface.', summary: 'A collection of small studies in motion, interaction, and the quiet intelligence of designed systems.', status: 'draft', featured: false, roles: ['Interaction Design', 'Engineering'], technologies: ['React', 'TypeScript', 'Canvas'], coverImage: 'experiment', accent: '#e6b9ff' },
+  { id: '1', archiveCode: 'NS-001', slug: 'pleasuredrome', title: 'PleasureDrome', year: 2026, category: 'Membership / Community Platform', group: 'product', tagline: 'A private club for public joy.', summary: 'A membership system designed around belonging, discovery, and a more generous kind of digital community.', status: 'published', featured: true, roles: ['Product Design', 'Frontend', 'Backend Systems'], technologies: ['Next.js', 'Appwrite', 'Paystack'], coverImage: 'pleasure', accent: '#d7ff64' },
+  { id: '2', archiveCode: 'NS-002', slug: 'hammah', title: 'Hammah', year: 2026, category: 'Fashion Commerce System', group: 'commerce', tagline: 'Commerce with a considered point of view.', summary: 'A fashion commerce system where editorial storytelling and a precise purchasing flow occupy the same space.', status: 'published', featured: true, roles: ['Product Design', 'Frontend Engineering', 'Commerce Architecture'], technologies: ['Next.js', 'Supabase', 'Cloudflare R2'], coverImage: 'hammah', accent: '#ffb49a' },
+  { id: '3', archiveCode: 'NS-003', slug: 'brytwin-homes', title: 'BryTwin Homes', year: 2026, category: 'Property / Construction', group: 'product', tagline: 'A clearer way to find ground.', summary: 'A property experience that turns a complex, high-consideration journey into a confident sequence of decisions.', status: 'published', featured: true, roles: ['Product Design', 'Frontend Development'], technologies: ['React', 'TypeScript', 'Vercel'], coverImage: 'brytwin', accent: '#9db9ff' },
+  { id: '4', archiveCode: 'NS-004', slug: 'experimental-system', title: 'Experimental System', year: 2026, category: 'Creative Technology', group: 'experiments', tagline: 'Notes from the edge of the interface.', summary: 'A collection of small studies in motion, interaction, and the quiet intelligence of designed systems.', status: 'draft', featured: false, roles: ['Interaction Design', 'Engineering'], technologies: ['React', 'TypeScript', 'Canvas'], coverImage: 'experiment', accent: '#e6b9ff' },
 ]
 
 export type Capability = readonly [number: string, title: string, body: string]
@@ -93,7 +105,11 @@ export const artStyles: Record<string, string> = {
   experiment: 'linear-gradient(145deg, #271e35 0%, #845d9d 46%, #e6b9ff 47%, #f0e3ef 48%, #4f365e 100%)',
 }
 
-export const projectArt = (kind: string): { background: string } => ({ background: artStyles[kind] ?? artStyles.experiment })
+/** Background for a cover: an image path under /public, or one of the gradient placeholders. */
+export function projectArt(cover: string): { background: string } {
+  if (cover.startsWith('/')) return { background: `center / cover no-repeat url(${JSON.stringify(cover)})` }
+  return { background: artStyles[cover] ?? artStyles.experiment }
+}
 
 export const adminProjects = projects.map((project, index) => ({ ...project, updated: `0${index + 2}.06.2026` }))
 
