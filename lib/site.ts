@@ -4,6 +4,10 @@ export type SiteContact = {
   email: string | null
   /** International format, any punctuation. Only digits are used for the wa.me link. */
   whatsapp: string | null
+  /** Display name of the WhatsApp Business account. */
+  whatsappName: string | null
+  /** International format, any punctuation. Only digits are used for the tel: link. */
+  phone: string | null
   github: string | null
   linkedin: string | null
 }
@@ -17,6 +21,10 @@ export type SiteConfig = {
   country: string
   timeZone: string
   availability: { open: boolean; label: string }
+  /** Studio hours, shown next to the phone line. */
+  hours: string
+  /** Promised response time, in one sentence. */
+  replyNote: string
   currentlyBuilding: string | null
   contact: SiteContact
 }
@@ -32,13 +40,37 @@ export const site: SiteConfig = {
   country: 'Ghana',
   timeZone: 'Africa/Accra',
   availability: { open: true, label: 'Available for select collaborations' },
+  hours: 'Mon–Sat · 8:00–20:00 GMT',
+  replyNote: 'We reply within one working day.',
   currentlyBuilding: null,
   contact: {
-    email: null,
-    whatsapp: null,
+    email: 'sagyenim12@gmail.com',
+    whatsapp: '+233 50 564 3297',
+    whatsappName: 'NorthStack Technologies',
+    phone: '+233 50 564 3297',
     github: 'https://github.com/samuel1578',
     linkedin: null,
   },
+}
+
+const digitsOf = (value: string) => value.replace(/\D/g, '')
+
+/** wa.me link to the studio's WhatsApp, optionally with a prefilled message. Every WhatsApp link on the site uses this. */
+export function whatsappUrl(text?: string): string | null {
+  const digits = site.contact.whatsapp ? digitsOf(site.contact.whatsapp) : ''
+  if (!digits) return null
+  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ''}`
+}
+
+/** Default opening message for WhatsApp links. */
+export const whatsappGreeting = 'Hi NorthStack, I found you on your website and want to talk about a project.'
+
+/** A Ghana number in local format, e.g. "+233 50 564 3297" → "050 564 3297". Other numbers are returned as given. */
+export function localPhone(international: string): string {
+  const digits = digitsOf(international)
+  if (!/^233\d{9}$/.test(digits)) return international
+  const local = `0${digits.slice(3)}`
+  return `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`
 }
 
 /** Local studio time for status readouts, e.g. "ACCRA 14:32 GMT". */
@@ -76,9 +108,15 @@ export function getContactLinks(contact: SiteContact = site.contact): ContactLin
     links.push({ key: 'email', label: 'Email', href: `mailto:${contact.email}`, display: contact.email, external: false })
   }
   if (contact.whatsapp) {
-    const digits = contact.whatsapp.replace(/\D/g, '')
+    const digits = digitsOf(contact.whatsapp)
     if (digits) {
       links.push({ key: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/${digits}`, display: contact.whatsapp, external: true })
+    }
+  }
+  if (contact.phone) {
+    const digits = digitsOf(contact.phone)
+    if (digits) {
+      links.push({ key: 'phone', label: 'Call', href: `tel:+${digits}`, display: contact.phone, external: false })
     }
   }
   if (contact.linkedin) {
