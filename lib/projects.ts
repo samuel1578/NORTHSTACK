@@ -50,7 +50,7 @@ export type Project = {
 
 export const projects: Project[] = [
   {
-    // TODO(samuel): add UI screenshot cover + shots (see pack README)
+    // TODO(samuel): add UI screenshot shots (see pack README)
     id: "pleasuredrome", slug: "pleasuredrome", archiveCode: "NS-002", order: 1,
     title: "PleasureDrome", client: "PleasureDrome™", sector: "Private social club & community", location: "Ghana",
     period: "Mar 2026 – present", url: "https://www.pdrome.org",
@@ -74,7 +74,7 @@ export const projects: Project[] = [
     howNotes: ["Access is enforced per tier and per role, not just hidden in the navigation.", "Media is served through signed proxy routes, so storage IDs are never exposed.", "Payments are confirmed by a webhook that verifies HMAC-SHA512 signatures.", "Delivered across 10+ documented sprints."],
     proof: [{ value: "4", label: "membership tiers" }, { value: "8", label: "email types" }, { value: "3", label: "user manuals" }, { value: "6", label: "event templates" }],
     accent: "#c8344a",
-    assets: { logoLight: "/work/pleasuredrome/logo-light.png", logoDark: "/work/pleasuredrome/logo-dark.png", shots: { desktop: [], mobile: [] } },
+    assets: { cover: "/work/pleasuredrome/cover.webp", coverWidth: 1375, coverHeight: 696, logoLight: "/work/pleasuredrome/logo-light.png", logoDark: "/work/pleasuredrome/logo-dark.png", shots: { desktop: [], mobile: [] } },
   },
   {
     id: "hammah", slug: "hammah", archiveCode: "NS-006", order: 2,
