@@ -111,7 +111,7 @@ function buildSections(project: Project): Section[] {
           ),
         }
       : null,
-    project.assets.shots.length > 0
+    project.assets.shots.desktop.length + project.assets.shots.mobile.length > 0
       ? { key: 'gallery', title: 'Gallery', body: <CaseGallery title={project.title} shots={project.assets.shots} /> }
       : null,
     project.delivery === 'live' && project.url

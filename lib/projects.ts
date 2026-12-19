@@ -30,6 +30,9 @@ export const capabilityLabels: Record<Capability, string> = {
   'brand-motion': 'Brand & motion systems',
 }
 
+/** One UI screenshot of the delivered site, with its pixel size. */
+export type Shot = { src: string; width: number; height: number }
+
 export type Project = {
   id: string; slug: string; archiveCode: string; order: number
   title: string; client: string; sector: string; location?: string
@@ -42,11 +45,12 @@ export type Project = {
   stack: string[]; howNotes: string[]
   proof: { value: string; label: string }[]
   accent: string
-  assets: { cover?: string; coverWidth?: number; coverHeight?: number; logoLight?: string; logoDark?: string; loop?: string; shots: string[] }
+  assets: { cover?: string; coverWidth?: number; coverHeight?: number; logoLight?: string; logoDark?: string; loop?: string; shots: { desktop: Shot[]; mobile: Shot[] } }
 }
 
 export const projects: Project[] = [
   {
+    // TODO(samuel): add UI screenshot cover + shots (see pack README)
     id: "pleasuredrome", slug: "pleasuredrome", archiveCode: "NS-002", order: 1,
     title: "PleasureDrome", client: "PleasureDrome™", sector: "Private social club & community", location: "Ghana",
     period: "Mar 2026 – present", url: "https://www.pdrome.org",
@@ -70,7 +74,7 @@ export const projects: Project[] = [
     howNotes: ["Access is enforced per tier and per role, not just hidden in the navigation.", "Media is served through signed proxy routes, so storage IDs are never exposed.", "Payments are confirmed by a webhook that verifies HMAC-SHA512 signatures.", "Delivered across 10+ documented sprints."],
     proof: [{ value: "4", label: "membership tiers" }, { value: "8", label: "email types" }, { value: "3", label: "user manuals" }, { value: "6", label: "event templates" }],
     accent: "#c8344a",
-    assets: { cover: "/work/pleasuredrome/cover.webp", coverWidth: 1584, coverHeight: 672, logoLight: "/work/pleasuredrome/logo-light.png", logoDark: "/work/pleasuredrome/logo-dark.png", shots: ["/work/pleasuredrome/shots/01.webp", "/work/pleasuredrome/shots/02.webp", "/work/pleasuredrome/shots/03.webp"] },
+    assets: { logoLight: "/work/pleasuredrome/logo-light.png", logoDark: "/work/pleasuredrome/logo-dark.png", shots: { desktop: [], mobile: [] } },
   },
   {
     id: "hammah", slug: "hammah", archiveCode: "NS-006", order: 2,
@@ -92,7 +96,7 @@ export const projects: Project[] = [
     howNotes: ["Ordering is request-based on purpose: it fits how the brand already sells, by conversation.", "Catalogue pages are statically generated and revalidated, so they load fast and update when the admin publishes.", "Media is stored on R2 and reference-checked, so images in use can’t be deleted."],
     proof: [{ value: "64", label: "pre-rendered pages" }, { value: "8", label: "launch designs" }],
     accent: "#3f5a8f",
-    assets: { cover: "/work/hammah/cover.webp", coverWidth: 1600, coverHeight: 900, logoLight: "/work/hammah/logo-light.png", logoDark: "/work/hammah/logo-dark.png", shots: ["/work/hammah/shots/01.webp", "/work/hammah/shots/02.webp"] },
+    assets: { cover: "/work/hammah/cover.webp", coverWidth: 1600, coverHeight: 900, logoLight: "/work/hammah/logo-light.png", logoDark: "/work/hammah/logo-dark.png", shots: { desktop: [{ src: "/work/hammah/shots/desktop/01.webp", width: 1375, height: 868 }, { src: "/work/hammah/shots/desktop/02.webp", width: 1375, height: 868 }, { src: "/work/hammah/shots/desktop/03.webp", width: 1375, height: 868 }], mobile: [{ src: "/work/hammah/shots/mobile/01.webp", width: 485, height: 992 }, { src: "/work/hammah/shots/mobile/02.webp", width: 485, height: 992 }, { src: "/work/hammah/shots/mobile/03.webp", width: 485, height: 992 }] } },
   },
   {
     id: "2nd-wave", slug: "2nd-wave", archiveCode: "NS-007", order: 3,
@@ -114,7 +118,7 @@ export const projects: Project[] = [
     howNotes: ["Database row-level security means staff can only read their own profile, and roles are never trusted from the browser.", "Email goes through an outbox, so a provider outage delays messages but never loses them.", "Database migrations are tested in CI against an embedded Postgres (PGlite)."],
     proof: [{ value: "496", label: "automated tests" }, { value: "11", label: "services" }, { value: "3", label: "branches" }],
     accent: "#0a7bc4",
-    assets: { cover: "/work/2nd-wave/cover.webp", coverWidth: 1536, coverHeight: 1024, logoLight: "/work/2nd-wave/logo-light.png", loop: "/work/2nd-wave/loop.mp4", shots: ["/work/2nd-wave/shots/01.webp", "/work/2nd-wave/shots/02.webp", "/work/2nd-wave/shots/03.webp", "/work/2nd-wave/shots/04.webp"] },
+    assets: { cover: "/work/2nd-wave/cover.webp", coverWidth: 1536, coverHeight: 1024, logoLight: "/work/2nd-wave/logo-light.png", loop: "/work/2nd-wave/loop.mp4", shots: { desktop: [{ src: "/work/2nd-wave/shots/desktop/01.webp", width: 1375, height: 868 }, { src: "/work/2nd-wave/shots/desktop/02.webp", width: 1375, height: 868 }, { src: "/work/2nd-wave/shots/desktop/03.webp", width: 1375, height: 868 }], mobile: [{ src: "/work/2nd-wave/shots/mobile/01.webp", width: 485, height: 992 }, { src: "/work/2nd-wave/shots/mobile/02.webp", width: 485, height: 992 }, { src: "/work/2nd-wave/shots/mobile/03.webp", width: 485, height: 992 }] } },
   },
   {
     id: "deep-rock", slug: "deep-rock", archiveCode: "NS-005", order: 4,
@@ -135,7 +139,7 @@ export const projects: Project[] = [
     howNotes: ["Market data is cached on the server, so the upstream provider is never called once per visitor.", "All content lives in typed modules, so copy changes are type-checked."],
     proof: [{ value: "8", label: "service pages" }, { value: "5 min", label: "live gold price refresh" }],
     accent: "#f0643a",
-    assets: { cover: "/work/deep-rock/cover.webp", coverWidth: 1200, coverHeight: 776, logoLight: "/work/deep-rock/logo-light.png", shots: ["/work/deep-rock/shots/01.webp", "/work/deep-rock/shots/02.webp", "/work/deep-rock/shots/03.webp"] },
+    assets: { cover: "/work/deep-rock/cover.webp", coverWidth: 1200, coverHeight: 776, logoLight: "/work/deep-rock/logo-light.png", shots: { desktop: [{ src: "/work/deep-rock/shots/desktop/01.webp", width: 1375, height: 868 }, { src: "/work/deep-rock/shots/desktop/02.webp", width: 1375, height: 868 }, { src: "/work/deep-rock/shots/desktop/03.webp", width: 1375, height: 868 }], mobile: [{ src: "/work/deep-rock/shots/mobile/01.webp", width: 485, height: 992 }, { src: "/work/deep-rock/shots/mobile/02.webp", width: 485, height: 992 }, { src: "/work/deep-rock/shots/mobile/03.webp", width: 485, height: 992 }] } },
   },
   {
     // TODO(samuel): Logo: the repo logo is only 114×105. Samuel to supply a larger one as public/work/gpcc/logo-light.png. Until then the cover shows no logo chip.
@@ -156,7 +160,7 @@ export const projects: Project[] = [
     howNotes: ["Upload checks verify each file’s real image type and enforce size limits on the server.", "The admin can reorder content by drag and drop."],
     proof: [{ value: "7", label: "admin content areas" }, { value: "20", label: "point SEO audit" }],
     accent: "#b00a0a",
-    assets: { cover: "/work/gpcc/cover.webp", coverWidth: 1600, coverHeight: 1068, shots: ["/work/gpcc/shots/01.webp", "/work/gpcc/shots/02.webp"] },
+    assets: { cover: "/work/gpcc/cover.webp", coverWidth: 1375, coverHeight: 868, shots: { desktop: [{ src: "/work/gpcc/shots/desktop/01.webp", width: 1375, height: 868 }, { src: "/work/gpcc/shots/desktop/02.webp", width: 1375, height: 868 }, { src: "/work/gpcc/shots/desktop/03.webp", width: 1375, height: 868 }], mobile: [{ src: "/work/gpcc/shots/mobile/01.webp", width: 485, height: 992 }, { src: "/work/gpcc/shots/mobile/02.webp", width: 485, height: 992 }, { src: "/work/gpcc/shots/mobile/03.webp", width: 485, height: 992 }] } },
   },
   {
     // TODO(samuel): Domain: repo uses www.brytwin.consulting; Samuel mentioned brytwin.construction. Confirm before launch.
@@ -179,7 +183,7 @@ export const projects: Project[] = [
     howNotes: ["No backend to run: the client edits a spreadsheet and the site updates.", "Google Drive links are turned into embeddable images and video when the page renders."],
     proof: [{ value: "6", label: "pages" }, { value: "1", label: "spreadsheet the client controls" }],
     accent: "#e30613",
-    assets: { cover: "/work/brytwin/cover.webp", coverWidth: 1600, coverHeight: 840, logoLight: "/work/brytwin/logo-light.png", shots: ["/work/brytwin/shots/01.webp", "/work/brytwin/shots/02.webp"] },
+    assets: { cover: "/work/brytwin/cover.webp", coverWidth: 1600, coverHeight: 840, logoLight: "/work/brytwin/logo-light.png", shots: { desktop: [{ src: "/work/brytwin/shots/desktop/01.webp", width: 1375, height: 868 }, { src: "/work/brytwin/shots/desktop/02.webp", width: 1375, height: 868 }], mobile: [{ src: "/work/brytwin/shots/mobile/01.webp", width: 485, height: 992 }, { src: "/work/brytwin/shots/mobile/02.webp", width: 485, height: 992 }] } },
   },
   {
     // TODO(samuel): In build: no "Visit site" link until launch. Add proof numbers at launch.
@@ -201,10 +205,9 @@ export const projects: Project[] = [
     howNotes: ["Database policies are tested with pgTAP, and a formal security review was done before launch.", "Assistants can edit drafts, but only the owner can publish."],
     proof: [],
     accent: "#8f5e46",
-    assets: { cover: "/work/reset-to-sovereignty/cover.webp", coverWidth: 1280, coverHeight: 720, logoLight: "/work/reset-to-sovereignty/logo-light.png", logoDark: "/work/reset-to-sovereignty/logo-dark.png", loop: "/work/reset-to-sovereignty/loop.mp4", shots: ["/work/reset-to-sovereignty/shots/01.webp"] },
+    assets: { cover: "/work/reset-to-sovereignty/cover.webp", coverWidth: 1280, coverHeight: 720, logoLight: "/work/reset-to-sovereignty/logo-light.png", logoDark: "/work/reset-to-sovereignty/logo-dark.png", loop: "/work/reset-to-sovereignty/loop.mp4", shots: { desktop: [{ src: "/work/reset-to-sovereignty/shots/desktop/01.webp", width: 1375, height: 868 }], mobile: [{ src: "/work/reset-to-sovereignty/shots/mobile/01.webp", width: 485, height: 992 }] } },
   },
   {
-    // TODO(samuel): Cover: no image in the repo (the projects live in Supabase). Samuel to add a home-page screenshot as public/work/createx/cover.webp. Until then the accent-colour fallback cover is used.
     id: "createx", slug: "createx", archiveCode: "NS-004", order: 8,
     title: "Createx Pro Concepts", client: "Createx Pro Concepts", sector: "Creative & branding agency",
     period: "May 2026 – Jun 2026", url: "https://www.createxproconcepts.com",
@@ -222,6 +225,6 @@ export const projects: Project[] = [
     howNotes: [],
     proof: [{ value: "6", label: "admin sections" }],
     accent: "#d81818",
-    assets: { logoLight: "/work/createx/logo-light.png", logoDark: "/work/createx/logo-dark.png", shots: [] },
+    assets: { cover: "/work/createx/cover.webp", coverWidth: 1375, coverHeight: 868, logoLight: "/work/createx/logo-light.png", logoDark: "/work/createx/logo-dark.png", shots: { desktop: [{ src: "/work/createx/shots/desktop/01.webp", width: 1375, height: 868 }, { src: "/work/createx/shots/desktop/02.webp", width: 1375, height: 868 }], mobile: [{ src: "/work/createx/shots/mobile/01.webp", width: 485, height: 992 }, { src: "/work/createx/shots/mobile/02.webp", width: 485, height: 992 }] } },
   },
 ]
