@@ -6,8 +6,9 @@ __v0_jsx-dev-runtime.ts
 .v0-trash/
 .vercel/
 
-# Environment variables
-.env*.local
+# Environment variables: never commit real values, only the documented example
+.env*
+!.env.example
 
 # Common ignores
 node_modules
@@ -20,9 +21,6 @@ next-env.d.ts
 
 # Private notes
 northstack-sprint-plan.md
-
-# Local environment (never commit)
-.env
 
 # Brand source material (Sprint 9)
 northstack-brand-pack/

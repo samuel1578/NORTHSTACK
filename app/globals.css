@@ -113,6 +113,44 @@ button { color:inherit; font:inherit; }
 
 /* ---------- Admin (sprint 2) ---------- */
 .admin-note { margin-top:20px; font-size:12px; color:var(--admin-muted); }
+.admin-error { color:var(--danger); }
+.admin-side-foot { margin-top:auto; padding-top:24px; display:flex; flex-direction:column; align-items:flex-start; gap:16px; }
+.admin-side nav a { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.admin-nav-tag { font-size:9px; opacity:.75; }
+.admin-badge { min-width:20px; padding:3px 6px; background:var(--accent); color:var(--accent-ink); text-align:center; }
+a.admin-stat:hover { border-color:var(--fg); }
+.admin-button { cursor:pointer; }
+.admin-button:disabled { opacity:.5; cursor:default; }
+
+/* ---------- Admin inquiries ---------- */
+.admin-tabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:24px; }
+.admin-tabs a { padding:11px 12px; font:10px var(--mono); text-transform:uppercase; color:var(--admin-muted); }
+.admin-tabs a:hover,.admin-tabs a[aria-current] { color:var(--fg); background:var(--soft); }
+.admin-search { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; margin-bottom:30px; }
+.admin-search .admin-field { flex:1 1 240px; max-width:420px; }
+.admin-empty { padding:30px 0; color:var(--admin-muted); }
+.admin-table-scroll { overflow-x:auto; }
+.admin-table-scroll .admin-table { min-width:760px; }
+.admin-table .is-unseen td { font-weight:700; }
+.admin-sub { display:block; margin-top:5px; font-weight:400; color:var(--admin-muted); }
+.admin-pill { display:inline-block; padding:5px 8px; border:1px solid var(--line); font:10px var(--mono); text-transform:uppercase; white-space:nowrap; }
+.admin-pill[data-status='new'] { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.admin-pill[data-status='spam'],.admin-pill[data-status='archived'],.admin-pill[data-status='lost'] { color:var(--admin-muted); }
+.admin-pager { display:flex; gap:20px; margin-top:24px; font:10px var(--mono); text-transform:uppercase; }
+.admin-skeleton { display:flex; flex-direction:column; gap:8px; }
+.admin-skeleton span { height:46px; background:var(--soft); animation:admin-pulse 1.4s ease-in-out infinite alternate; }
+@keyframes admin-pulse { to { opacity:.45; } }
+.admin-details { display:grid; grid-template-columns:1fr 1fr; gap:22px 20px; margin:0; }
+.admin-details .full { grid-column:1/-1; }
+.admin-details dt { margin-bottom:8px; font:10px var(--mono); text-transform:uppercase; color:var(--admin-muted); }
+.admin-details dd { margin:0; line-height:1.5; overflow-wrap:anywhere; }
+.admin-prose { margin:0; max-width:720px; white-space:pre-wrap; }
+.admin-chips,.admin-links { list-style:none; margin:0; padding:0; }
+.admin-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.admin-chips li { padding:7px 10px; border:1px solid var(--line); font:11px var(--mono); text-transform:uppercase; }
+.admin-links a { text-decoration:underline; text-underline-offset:3px; }
+.admin-notes-save { margin-top:12px; }
+@media (max-width:800px) { .admin-side-foot { flex-direction:row; justify-content:space-between; align-items:center; } .admin-side-note { margin-top:0; } .admin-details { grid-template-columns:1fr; } }
 
 /* ---------- Project accent (Sprint 6) ---------- */
 /* --project-accent is the raw brand colour: decoration only. Text uses the contrast-safe variant for the theme. */

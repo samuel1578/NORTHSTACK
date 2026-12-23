@@ -70,15 +70,17 @@ export const navItems: NavItem[] = [
   { number: '05', label: 'Contact', href: '/contact' },
 ]
 
-export type AdminNavItem = readonly [label: string, href: string]
+/** `live` sections read real data; the rest are previews with static content. */
+export type AdminNavItem = readonly [label: string, href: string, state: 'live' | 'preview']
 
 export const adminNav: AdminNavItem[] = [
-  ['Overview', '/admin'],
-  ['Projects', '/admin/projects'],
-  ['Media Library', '/admin/media'],
-  ['Taxonomy', '/admin/taxonomy'],
-  ['Homepage Curation', '/admin/homepage'],
-  ['Site Settings', '/admin/site-settings'],
+  ['Overview', '/admin', 'live'],
+  ['Inquiries', '/admin/inquiries', 'live'],
+  ['Projects', '/admin/projects', 'preview'],
+  ['Media Library', '/admin/media', 'preview'],
+  ['Taxonomy', '/admin/taxonomy', 'preview'],
+  ['Homepage Curation', '/admin/homepage', 'preview'],
+  ['Site Settings', '/admin/site-settings', 'preview'],
 ]
 
 export const cx = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(' ')

@@ -18,12 +18,6 @@ type Section = keyof typeof sections
 
 const isSection = (value: string): value is Section => Object.hasOwn(sections, value)
 
-export const dynamicParams = false
-
-export function generateStaticParams() {
-  return Object.keys(sections).map((section) => ({ section }))
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { section } = await params
   return isSection(section) ? { title: sections[section] } : {}

@@ -106,9 +106,10 @@ export function validateBrief(brief: QuoteBrief): BriefErrors {
 }
 
 /** The brief as a plain-text message. Empty fields are left out. */
-export function formatBrief(brief: QuoteBrief): string {
+export function formatBrief(brief: QuoteBrief, reference = ''): string {
   const b = cleanBrief(brief)
   const lines: Array<[string, string]> = [
+    ['Reference', reference],
     ['Services', b.services.join(', ')],
     ['Features', b.features.join(', ')],
     ['Budget', b.budget],
@@ -124,13 +125,46 @@ export function formatBrief(brief: QuoteBrief): string {
   return ["Hi NorthStack, I'd like a quote.", '', ...lines.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`)].join('\n')
 }
 
-export type SubmitResult = { ok: true; channel: 'handoff' }
+/** The brief plus the spam checks the server reads. */
+export type QuoteSubmission = QuoteBrief & {
+  /** Honeypot: people never see this field, so it must stay empty. */
+  company_site: string
+  /** When the visitor opened the form (ms). */
+  startedAt: number
+}
 
-/**
- * Hands the brief over. There is no backend yet, so the visitor sends it themselves (WhatsApp, email or copy).
- */
-// NEXT: POST /api/quote → Supabase insert + Brevo notify; keep this signature.
-export async function submitBrief(brief: QuoteBrief): Promise<SubmitResult> {
-  void brief
-  return { ok: true, channel: 'handoff' }
+export type SubmitResult =
+  | { ok: true; channel: 'saved'; reference: string }
+  | { ok: false; reason: 'rate_limited' | 'invalid' | 'network' | 'server'; errors?: BriefErrors }
+
+const SUBMIT_TIMEOUT_MS = 15_000
+
+/** The messages for fields we know, or null when there are none to show. */
+function readErrors(value: unknown): BriefErrors | null {
+  if (!value || typeof value !== 'object') return null
+  const known = Object.entries(value).filter(([field, message]) => field in emptyBrief && typeof message === 'string')
+  return known.length ? (Object.fromEntries(known) as BriefErrors) : null
+}
+
+/** Sends the brief to the server. Never throws. */
+export async function submitBrief(submission: QuoteSubmission): Promise<SubmitResult> {
+  let response: Response
+  try {
+    response = await fetch('/api/quote', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(submission),
+      signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS),
+    })
+  } catch {
+    return { ok: false, reason: 'network' }
+  }
+  if (response.status === 429) return { ok: false, reason: 'rate_limited' }
+
+  const body: { reference?: unknown; errors?: unknown } | null = await response.json().catch(() => null)
+  if (response.status === 201 && typeof body?.reference === 'string') {
+    return { ok: true, channel: 'saved', reference: body.reference }
+  }
+  const errors = response.status === 422 ? readErrors(body?.errors) : null
+  return errors ? { ok: false, reason: 'invalid', errors } : { ok: false, reason: 'server' }
 }

@@ -40,6 +40,12 @@ const stepOf = (field: Field) => (Number(Object.keys(STEP_FIELDS).find((s) => ST
 /** Mailto bodies get long fast; keep the whole URL inside what mail clients accept. */
 const MAIL_BODY_MAX = 1800
 
+/** The server drops briefs from a form opened over two hours ago, so a tab left open must not send an older time. */
+const MAX_OPEN_MS = 60 * 60 * 1000
+
+/** After sending: saved on the server, or handed to the visitor to send because saving failed. */
+type Outcome = { brief: QuoteBrief; reference: string | null }
+
 function mailtoUrl(brief: QuoteBrief): string | null {
   if (!site.contact.email) return null
   const text = formatBrief(brief)
@@ -75,13 +81,16 @@ export function QuoteBriefForm() {
   const [step, setStep] = useState<Step>(1)
   const [announcement, setAnnouncement] = useState('')
   const [sending, setSending] = useState(false)
-  const [sent, setSent] = useState<QuoteBrief | null>(null)
+  const [rateLimited, setRateLimited] = useState(false)
+  const [sent, setSent] = useState<Outcome | null>(null)
   const [copied, setCopied] = useState(false)
 
   const fields = useRef<Partial<Record<Field, HTMLElement | null>>>({})
   const legends = useRef<Partial<Record<Step, HTMLLegendElement | null>>>({})
   const stepNav = useRef<HTMLDivElement>(null)
   const doneHeading = useRef<HTMLHeadingElement>(null)
+  const honeypot = useRef<HTMLInputElement>(null)
+  const startedAt = useRef(0)
   /** Focus to move once the next render is on screen (a hidden step must be shown before it can take focus). */
   const pendingFocus = useRef<(() => void) | null>(null)
 
@@ -90,6 +99,10 @@ export function QuoteBriefForm() {
     pendingFocus.current = null
     focus?.()
   })
+
+  useEffect(() => {
+    startedAt.current = Date.now()
+  }, [])
 
   useEffect(() => {
     if (!copied) return
@@ -149,13 +162,34 @@ export function QuoteBriefForm() {
     }
     if (!report(validateBrief(brief))) return
     setSending(true)
+    setRateLimited(false)
     const clean = cleanBrief(brief)
-    const result = await submitBrief(clean)
+    const result = await submitBrief({
+      ...clean,
+      company_site: honeypot.current?.value ?? '',
+      startedAt: Math.max(startedAt.current, Date.now() - MAX_OPEN_MS),
+    })
     setSending(false)
-    if (result.ok) {
-      setSent(clean)
-      pendingFocus.current = () => doneHeading.current?.focus()
+    if (!result.ok && result.reason === 'invalid') {
+      report(result.errors ?? {})
+      return
     }
+    if (!result.ok && result.reason === 'rate_limited') {
+      setRateLimited(true)
+      return
+    }
+    // Network or server trouble falls back to the visitor sending it themselves, so no brief is lost.
+    setSent({ brief: clean, reference: result.ok ? result.reference : null })
+    pendingFocus.current = () => doneHeading.current?.focus()
+  }
+
+  function onRestart() {
+    setBrief(emptyBrief)
+    setErrors({})
+    setStep(1)
+    setSent(null)
+    startedAt.current = Date.now()
+    pendingFocus.current = () => legends.current[1]?.focus()
   }
 
   function onEdit() {
@@ -200,9 +234,33 @@ export function QuoteBriefForm() {
 
   const stepProps = (s: Step) => ({ className: 'brief-step', 'data-step': s, 'data-current': s === step })
 
+  if (sent?.reference) {
+    const wa = whatsappUrl(formatBrief(sent.brief, sent.reference))
+    return (
+      <div className="brief-done" role="status">
+        <span className="mono accent-text">Brief received · {sent.reference}</span>
+        <h3 ref={doneHeading} tabIndex={-1}>
+          We&apos;ve got it.
+        </h3>
+        <p>A confirmation is on its way if you left an email. Samuel will reply within one working day.</p>
+        <div className="brief-done-actions">
+          {wa && (
+            <a className="contact-btn is-solid" href={wa} target="_blank" rel="noopener noreferrer">
+              Continue on WhatsApp ↗
+            </a>
+          )}
+          <button type="button" className="contact-btn" onClick={onRestart}>
+            Send another brief
+          </button>
+        </div>
+        <p className="mono brief-fine">No spam. Used only to reply to you.</p>
+      </div>
+    )
+  }
+
   if (sent) {
-    const wa = whatsappUrl(formatBrief(sent))
-    const mail = mailtoUrl(sent)
+    const wa = whatsappUrl(formatBrief(sent.brief))
+    const mail = mailtoUrl(sent.brief)
     return (
       <div className="brief-done" role="status">
         <span className="mono accent-text">Brief ready</span>
@@ -221,7 +279,7 @@ export function QuoteBriefForm() {
               Send by email
             </a>
           )}
-          <button type="button" className="contact-btn" onClick={() => onCopy(formatBrief(sent))}>
+          <button type="button" className="contact-btn" onClick={() => onCopy(formatBrief(sent.brief))}>
             <span aria-live="polite">{copied ? 'Copied' : 'Copy brief'}</span>
           </button>
           <button type="button" className="contact-btn" onClick={onEdit}>
@@ -251,6 +309,14 @@ export function QuoteBriefForm() {
       <p className="visually-hidden" aria-live="polite">
         {announcement}
       </p>
+
+      {/* Honeypot: hidden from people and assistive tech; bots fill it in. */}
+      <div className="visually-hidden" aria-hidden="true">
+        <label>
+          Company site
+          <input type="text" name="company_site" tabIndex={-1} autoComplete="off" ref={honeypot} />
+        </label>
+      </div>
 
       <div {...stepProps(1)}>
         <fieldset className="brief-group" {...errorProps('services')}>
@@ -297,6 +363,7 @@ export function QuoteBriefForm() {
             name="budget"
             aria-label="Budget in mind (optional)"
             placeholder="A figure or range in GHS, or leave blank"
+            maxLength={120}
             value={brief.budget}
             onChange={(event) => update('budget', event.target.value)}
           />
@@ -372,6 +439,7 @@ export function QuoteBriefForm() {
                 type="text"
                 name="name"
                 autoComplete="name"
+                maxLength={120}
                 required
                 ref={(element) => {
                   fields.current.name = element
@@ -389,6 +457,7 @@ export function QuoteBriefForm() {
                 type="text"
                 name="business"
                 autoComplete="organization"
+                maxLength={160}
                 value={brief.business}
                 onChange={(event) => update('business', event.target.value)}
               />
@@ -456,12 +525,22 @@ export function QuoteBriefForm() {
             </ul>
           </div>
         )}
+        {rateLimited && (
+          <div className="brief-summary-box">
+            <p>Too many briefs from this connection. Message us on WhatsApp instead.</p>
+            {waInstead && (
+              <a className="contact-btn" href={waInstead} target="_blank" rel="noopener noreferrer">
+                Send on WhatsApp ↗
+              </a>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Desktop: everything is on screen, one send button. */}
       <div className="brief-actions">
-        <button type="submit" className="contact-btn is-solid" disabled={sending}>
-          Send brief →
+        <button type="submit" className="contact-btn is-solid" disabled={sending} aria-busy={sending}>
+          {sending ? 'Sending…' : 'Send brief →'}
         </button>
         {waInstead && (
           <a className="brief-alt" href={waInstead} target="_blank" rel="noopener noreferrer">
@@ -482,8 +561,8 @@ export function QuoteBriefForm() {
             Continue →
           </button>
         ) : (
-          <button type="submit" className="contact-btn is-solid" disabled={sending}>
-            Send brief →
+          <button type="submit" className="contact-btn is-solid" disabled={sending} aria-busy={sending}>
+            {sending ? 'Sending…' : 'Send brief →'}
           </button>
         )}
       </div>

@@ -1,47 +1,30 @@
-import Link from 'next/link'
-import type { ReactNode } from 'react'
-import { NorthStackMark } from '@/components/brand/northstack-mark'
-import { adminNav } from '@/lib/data'
+import { Suspense, type ReactNode } from 'react'
+import { AdminFrame } from '@/components/admin/admin-frame'
+import { countNewInquiries } from '@/lib/inquiries-server'
+
+async function NewInquiriesBadge() {
+  const count = await countNewInquiries()
+  if (!count) return null
+  return (
+    <span className="admin-badge">
+      {count}
+      <span className="visually-hidden"> new</span>
+    </span>
+  )
+}
 
 export function AdminShell({ children, title = 'Overview' }: { children: ReactNode; title?: string }) {
   return (
-    <div className="admin-shell">
-      <a href="#main" className="skip-link">
-        Skip to content
-      </a>
-      <aside className="admin-side">
-        <Link href="/" className="brand-mark">
-          <NorthStackMark size={20} />
-          <span>
-            NorthStack
-            <br />
-            Admin
-          </span>
-        </Link>
-        <nav aria-label="Admin">
-          {adminNav.map(([label, href]) => (
-            <Link
-              href={href}
-              key={href}
-              className={title === label ? 'active' : ''}
-              aria-current={title === label ? 'page' : undefined}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <div className="admin-side-note">Preview mode / No backend connected</div>
-      </aside>
-      <main id="main" tabIndex={-1} className="admin-content">
-        <div className="admin-top">
-          <span className="admin-label">NorthStack Archive Administration</span>
-          <Link href="/" className="admin-top-link">
-            View public site ↗
-          </Link>
-        </div>
-        {children}
-      </main>
-    </div>
+    <AdminFrame
+      title={title}
+      inquiryBadge={
+        <Suspense fallback={null}>
+          <NewInquiriesBadge />
+        </Suspense>
+      }
+    >
+      {children}
+    </AdminFrame>
   )
 }
 

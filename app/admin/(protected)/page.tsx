@@ -1,21 +1,26 @@
 import Link from 'next/link'
 import { AdminHeader, AdminShell } from '@/components/admin/admin-shell'
 import { adminProjects } from '@/lib/data'
+import { countNewInquiries } from '@/lib/inquiries-server'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-export default function Admin() {
+export default async function Admin() {
+  const newInquiries = await countNewInquiries()
   const stats = [
-    { label: 'Total projects', value: adminProjects.length },
-    { label: 'Published', value: adminProjects.filter((p) => p.status === 'published').length },
-    { label: 'Drafts', value: adminProjects.filter((p) => p.status === 'draft').length },
-    { label: 'Archived', value: adminProjects.filter((p) => p.status === 'archived').length },
+    { label: 'Total projects · Preview', value: adminProjects.length },
+    { label: 'Published · Preview', value: adminProjects.filter((p) => p.status === 'published').length },
+    { label: 'Drafts · Preview', value: adminProjects.filter((p) => p.status === 'draft').length },
   ]
 
   return (
     <AdminShell>
       <AdminHeader eyebrow="Dashboard / 00" title="Overview" />
       <div className="admin-grid">
+        <Link href="/admin/inquiries?status=new" className="admin-stat">
+          <strong>{newInquiries === null ? '—' : pad(newInquiries)}</strong>
+          <span>New inquiries</span>
+        </Link>
         {stats.map((stat) => (
           <div className="admin-stat" key={stat.label}>
             <strong>{pad(stat.value)}</strong>
@@ -24,7 +29,7 @@ export default function Admin() {
         ))}
       </div>
       <div className="admin-section">
-        <h2>Recent projects</h2>
+        <h2>Recent projects · Preview</h2>
         <table className="admin-table">
           <thead>
             <tr>

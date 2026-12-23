@@ -1,14 +1,18 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Field } from '@/components/admin/admin-shell'
+import { LoginForm } from '@/components/admin/login-form'
 import { NorthStackMark } from '@/components/brand/northstack-mark'
+import { safeAdminPath } from '@/lib/admin-paths'
 
 export const metadata: Metadata = { title: 'Sign in' }
 
-export default function Login() {
+type Props = { searchParams: Promise<{ next?: string | string[] }> }
+
+export default async function Login({ searchParams }: Props) {
+  const { next } = await searchParams
   return (
     <div className="admin-shell admin-login">
-      <div className="admin-login-panel">
+      <main className="admin-login-panel">
         <Link href="/" className="brand-mark">
           <NorthStackMark size={20} />
           <span>
@@ -20,16 +24,10 @@ export default function Login() {
         <div className="admin-login-body">
           <div className="mono">NorthStack Archive Administration</div>
           <h1 className="admin-title admin-login-title">Sign in</h1>
-          <div className="admin-editor-grid">
-            <Field label="Email" type="email" full />
-            <Field label="Password" type="password" full />
-          </div>
-          <button type="button" className="admin-button admin-login-submit">
-            Sign in
-          </button>
-          <p className="admin-login-note">UI shell only. Authentication will be connected later.</p>
+          <LoginForm next={safeAdminPath(next)} />
+          <p className="admin-login-note">Studio accounts only. New accounts are added by the owner.</p>
         </div>
-      </div>
+      </main>
     </div>
   )
 }
