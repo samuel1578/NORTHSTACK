@@ -1,5 +1,6 @@
 import 'server-only'
 import { required } from '@/lib/env-public'
+import { resolveSiteUrl } from '@/lib/site'
 
 /** Server settings and secrets. Read when used, not at import, so a build works without them. */
 export const serverEnv = {
@@ -14,14 +15,12 @@ export const serverEnv = {
 /** Origins the contact form may post from: the site with and without www, this Vercel deployment, and localhost in development. */
 export function allowedOrigins(): string[] {
   const origins = new Set<string>()
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    const { origin, protocol, host } = new URL(process.env.NEXT_PUBLIC_SITE_URL)
-    origins.add(origin)
-    if (host.includes('.')) {
-      const apex = host.replace(/^www\./, '')
-      origins.add(`${protocol}//${apex}`)
-      origins.add(`${protocol}//www.${apex}`)
-    }
+  const { origin, protocol, host } = new URL(resolveSiteUrl())
+  origins.add(origin)
+  if (host.includes('.')) {
+    const apex = host.replace(/^www\./, '')
+    origins.add(`${protocol}//${apex}`)
+    origins.add(`${protocol}//www.${apex}`)
   }
   // Set by Vercel, without a protocol.
   for (const host of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]) {

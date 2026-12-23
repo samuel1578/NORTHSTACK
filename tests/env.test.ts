@@ -22,9 +22,12 @@ describe('allowedOrigins', () => {
   it('allows localhost in development only', () => {
     expect(allowedOrigins()).not.toContain('http://localhost:3000')
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', '')
-    expect(allowedOrigins()).toEqual([])
     vi.stubEnv('NODE_ENV', 'development')
     expect(allowedOrigins()).toEqual(['http://localhost:3000'])
+  })
+  it.each(['', 'http://localhost:3000'])('still allows the live site in production when the site URL is %j', (url) => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', url)
+    expect(allowedOrigins().sort()).toEqual(['https://northstackgh.tech', 'https://www.northstackgh.tech'])
   })
   it('never lists look-alikes', () => {
     expect(allowedOrigins()).not.toContain('https://evil.northstackgh.tech.attacker.com')

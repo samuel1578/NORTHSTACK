@@ -29,13 +29,24 @@ export type SiteConfig = {
   contact: SiteContact
 }
 
-const rawUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const productionUrl = 'https://www.northstackgh.tech'
+
+/**
+ * The site's public address, without a trailing slash. A production build never uses localhost,
+ * because share images, the sitemap and email links would then point at the visitor's own machine.
+ */
+export function resolveSiteUrl(): string {
+  const url = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/+$/, '')
+  const isLocal = !url || /^https?:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(url)
+  if (!isLocal) return url
+  return process.env.NODE_ENV === 'production' ? productionUrl : url || 'http://localhost:3000'
+}
 
 export const site: SiteConfig = {
   name: 'NorthStack Collective',
   shortName: 'NorthStack',
   description: 'Product design, engineering, and digital systems by NorthStack Collective.',
-  url: rawUrl.replace(/\/+$/, ''),
+  url: resolveSiteUrl(),
   city: 'Accra',
   country: 'Ghana',
   timeZone: 'Africa/Accra',
