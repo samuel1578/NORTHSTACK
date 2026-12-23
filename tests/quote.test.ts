@@ -46,7 +46,7 @@ describe('formatBrief', () => {
 
 describe('submitBrief', () => {
   afterEach(() => vi.unstubAllGlobals())
-  const payload = { ...valid, company_site: '', startedAt: 1 }
+  const payload = { ...valid, company_site: '', elapsedMs: 9000 }
   const respond = (status: number, body: unknown) => {
     const fetcher = vi.fn(async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }))
     vi.stubGlobal('fetch', fetcher)
@@ -58,7 +58,11 @@ describe('submitBrief', () => {
     expect(await submitBrief(payload)).toEqual({ ok: true, channel: 'saved', reference: 'NS-Q-0007' })
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('/api/quote')
-    expect(JSON.parse(init.body as string)).toMatchObject({ company_site: '', startedAt: 1, name: 'Ama Mensah' })
+    expect(JSON.parse(init.body as string)).toMatchObject({ company_site: '', elapsedMs: 9000, name: 'Ama Mensah' })
+  })
+  it('reports a success without a reference as saved', async () => {
+    respond(201, { reference: null })
+    expect(await submitBrief(payload)).toEqual({ ok: true, channel: 'saved', reference: null })
   })
   it('maps 429, 422 and other failures', async () => {
     respond(429, { error: 'rate_limited' })

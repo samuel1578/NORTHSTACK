@@ -44,10 +44,11 @@ export type Inquiry = {
   notified_at: string | null
   confirmation_sent_at: string | null
   email_error: string | null
+  spam_signals: string[]
 }
 
 export const INQUIRY_COLUMNS =
-  'id, reference, created_at, updated_at, status, services, features, budget, timeline, about, reference_links, name, business, whatsapp, email, reply_by, source_path, admin_notes, seen_at, notified_at, confirmation_sent_at, email_error'
+  'id, reference, created_at, updated_at, status, services, features, budget, timeline, about, reference_links, name, business, whatsapp, email, reply_by, source_path, admin_notes, seen_at, notified_at, confirmation_sent_at, email_error, spam_signals'
 
 export type InquiryListItem = Pick<
   Inquiry,

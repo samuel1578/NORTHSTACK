@@ -40,11 +40,8 @@ const stepOf = (field: Field) => (Number(Object.keys(STEP_FIELDS).find((s) => ST
 /** Mailto bodies get long fast; keep the whole URL inside what mail clients accept. */
 const MAIL_BODY_MAX = 1800
 
-/** The server drops briefs from a form opened over two hours ago, so a tab left open must not send an older time. */
-const MAX_OPEN_MS = 60 * 60 * 1000
-
 /** After sending: saved on the server, or handed to the visitor to send because saving failed. */
-type Outcome = { brief: QuoteBrief; reference: string | null }
+type Outcome = { brief: QuoteBrief; saved: false } | { brief: QuoteBrief; saved: true; reference: string | null }
 
 function mailtoUrl(brief: QuoteBrief): string | null {
   if (!site.contact.email) return null
@@ -90,7 +87,8 @@ export function QuoteBriefForm() {
   const stepNav = useRef<HTMLDivElement>(null)
   const doneHeading = useRef<HTMLHeadingElement>(null)
   const honeypot = useRef<HTMLInputElement>(null)
-  const startedAt = useRef(0)
+  /** From performance.now(), which only counts up, so a wrong or changed device clock does not matter. */
+  const mountedAt = useRef(0)
   /** Focus to move once the next render is on screen (a hidden step must be shown before it can take focus). */
   const pendingFocus = useRef<(() => void) | null>(null)
 
@@ -101,7 +99,7 @@ export function QuoteBriefForm() {
   })
 
   useEffect(() => {
-    startedAt.current = Date.now()
+    mountedAt.current = performance.now()
   }, [])
 
   useEffect(() => {
@@ -167,7 +165,7 @@ export function QuoteBriefForm() {
     const result = await submitBrief({
       ...clean,
       company_site: honeypot.current?.value ?? '',
-      startedAt: Math.max(startedAt.current, Date.now() - MAX_OPEN_MS),
+      elapsedMs: Math.round(performance.now() - mountedAt.current),
     })
     setSending(false)
     if (!result.ok && result.reason === 'invalid') {
@@ -179,7 +177,7 @@ export function QuoteBriefForm() {
       return
     }
     // Network or server trouble falls back to the visitor sending it themselves, so no brief is lost.
-    setSent({ brief: clean, reference: result.ok ? result.reference : null })
+    setSent(result.ok ? { brief: clean, saved: true, reference: result.reference } : { brief: clean, saved: false })
     pendingFocus.current = () => doneHeading.current?.focus()
   }
 
@@ -188,7 +186,7 @@ export function QuoteBriefForm() {
     setErrors({})
     setStep(1)
     setSent(null)
-    startedAt.current = Date.now()
+    mountedAt.current = performance.now()
     pendingFocus.current = () => legends.current[1]?.focus()
   }
 
@@ -234,11 +232,11 @@ export function QuoteBriefForm() {
 
   const stepProps = (s: Step) => ({ className: 'brief-step', 'data-step': s, 'data-current': s === step })
 
-  if (sent?.reference) {
-    const wa = whatsappUrl(formatBrief(sent.brief, sent.reference))
+  if (sent?.saved) {
+    const wa = whatsappUrl(formatBrief(sent.brief, sent.reference ?? ''))
     return (
       <div className="brief-done" role="status">
-        <span className="mono accent-text">Brief received · {sent.reference}</span>
+        <span className="mono accent-text">Brief received{sent.reference && ` · ${sent.reference}`}</span>
         <h3 ref={doneHeading} tabIndex={-1}>
           We&apos;ve got it.
         </h3>

@@ -1,4 +1,4 @@
--- Tests for 20261223120000_admin_and_quote_requests.sql.
+-- Tests for 20261223120000_admin_and_quote_requests.sql and 20261223150000_quote_spam_signals.sql.
 -- Paste the whole file into the Supabase SQL editor and run it. Everything happens in a transaction
 -- that is rolled back, so no rows, users or reference numbers are left behind.
 --
@@ -147,6 +147,19 @@ end
 $$;
 
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Defaults
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  signals text[];
+begin
+  select spam_signals into signals from public.quote_requests where id = '00000000-0000-4000-8000-0000000000c1';
+  if signals is distinct from '{}'::text[] then raise exception 'FAIL: spam_signals defaults to %', signals; end if;
+  raise notice 'PASS: spam_signals defaults to {}';
+end
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Check constraints

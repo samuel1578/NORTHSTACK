@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  FAKE_REFERENCE,
   MAX_BODY_BYTES,
+  checkSpam,
   createQuoteHandler,
   hashIp,
   rateLimitDecision,
   sanitiseBrief,
-  spamReason,
   type NewQuoteRow,
   type QuoteDb,
   type QuoteHandlerDeps,
@@ -28,7 +27,7 @@ const body = (over: Record<string, unknown> = {}) => ({
   email: 'ama@example.com',
   replyBy: 'WhatsApp',
   company_site: '',
-  startedAt: NOW - 60_000,
+  elapsedMs: 60_000,
   ...over,
 })
 
@@ -102,17 +101,18 @@ describe('rateLimitDecision', () => {
   })
 })
 
-describe('spamReason', () => {
+describe('checkSpam', () => {
+  const MAX = 6 * 60 * 60 * 1000
   it.each([
-    [{ company_site: '', startedAt: NOW - 3000 }, null],
-    [{ company_site: 'http://x', startedAt: NOW - 60_000 }, 'honeypot'],
-    [{ company_site: '', startedAt: NOW - 2999 }, 'too_fast'],
-    [{ company_site: '', startedAt: NOW + 5000 }, 'too_fast'],
-    [{ company_site: '', startedAt: NOW - 2 * 60 * 60_000 }, 'stale'],
-    [{ company_site: '', startedAt: 'soon' }, 'no_timestamp'],
-    [{}, 'no_timestamp'],
-  ])('%j → %s', (input, expected) => {
-    expect(spamReason(input, NOW)).toBe(expected)
+    [{ company_site: 'http://x', elapsedMs: 60_000 }, { drop: 'honeypot', signals: [] }],
+    [{ company_site: '', elapsedMs: 2999 }, { drop: 'too_fast', signals: [] }],
+    [{ company_site: '', elapsedMs: -5 }, { drop: 'too_fast', signals: [] }],
+    [{ company_site: '', elapsedMs: 3000 }, { drop: null, signals: [] }],
+    [{ company_site: '', elapsedMs: MAX }, { drop: null, signals: [] }],
+    [{ company_site: '', elapsedMs: MAX + 1 }, { drop: null, signals: ['slow_or_missing_timer'] }],
+    [{ company_site: '', elapsedMs: 4000.5 }, { drop: null, signals: ['slow_or_missing_timer'] }],
+  ])('%j → %j', (input, expected) => {
+    expect(checkSpam(input)).toEqual(expected)
   })
 })
 
@@ -140,15 +140,26 @@ describe('createQuoteHandler', () => {
   })
   it.each([
     ['honeypot', { company_site: 'https://spam.example' }],
-    ['too fast', { startedAt: NOW - 500 }],
+    ['too fast', { elapsedMs: 2999 }],
   ])('%s: fake 201, nothing saved or sent', async (_label, over) => {
     const { handler, db, mailer, flush } = setup()
     const response = await handler(request(body(over)))
     expect(response.status).toBe(201)
-    expect(await response.json()).toEqual({ reference: FAKE_REFERENCE })
+    expect(await response.json()).toEqual({ reference: null })
     await flush()
     expect(db.insert).not.toHaveBeenCalled()
     expect(mailer).not.toHaveBeenCalled()
+  })
+  it('saves a brief sent after exactly 3 seconds, with no signals', async () => {
+    const { handler, db } = setup()
+    expect(await (await handler(request(body({ elapsedMs: 3000 })))).json()).toEqual({ reference: 'NS-Q-0042' })
+    expect(vi.mocked(db.insert).mock.calls[0][0].spam_signals).toEqual([])
+  })
+  // NaN becomes null in JSON; undefined leaves the field out.
+  it.each([1e12, undefined, NaN, 'soon'])('saves and flags a brief with elapsedMs %s', async (elapsedMs) => {
+    const { handler, db } = setup()
+    expect(await (await handler(request(body({ elapsedMs })))).json()).toEqual({ reference: 'NS-Q-0042' })
+    expect(vi.mocked(db.insert).mock.calls[0][0].spam_signals).toEqual(['slow_or_missing_timer'])
   })
   it('rejects bad requests with the right status', async () => {
     const { handler, db } = setup()
@@ -156,6 +167,8 @@ describe('createQuoteHandler', () => {
     expect(await status(request(null, {}, 'GET'))).toBe(405)
     expect(await status(request(body(), { 'content-type': 'text/plain' }))).toBe(415)
     expect(await status(request(body(), { origin: 'https://evil.example' }))).toBe(403)
+    expect(await status(request(body(), { origin: `${ORIGIN}.attacker.com` }))).toBe(403)
+    expect(await status(request(body(), { origin: 'null' }))).toBe(403)
     expect(await status(request(body(), { origin: null }))).toBe(403)
     expect(await status(request('{nope'))).toBe(400)
     expect(await status(request('[1]'))).toBe(400)

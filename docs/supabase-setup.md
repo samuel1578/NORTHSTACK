@@ -3,10 +3,14 @@
 Do these in order. Until they are done the public site works as before: the contact form cannot save, so it offers
 WhatsApp, email and copy instead.
 
-## 1. Apply the migration
+## 1. Apply the migrations
 
-Supabase → SQL Editor → New query. Paste all of
-`supabase/migrations/20261223120000_admin_and_quote_requests.sql` and run it. Running it twice is harmless.
+Supabase → SQL Editor → New query. Paste and run each file, in this order. Running one twice is harmless.
+
+1. `supabase/migrations/20261223120000_admin_and_quote_requests.sql`
+2. `supabase/migrations/20261223150000_quote_spam_signals.sql`
+
+Apply both before deploying: the contact form and the inbox use every column.
 
 ## 2. Turn off public sign-ups
 
@@ -20,7 +24,7 @@ Authentication → Users → Add user → Create new user. Use `sagyenim12@gmail
 
 ## 4. Make that user an admin
 
-Run this in the SQL Editor. It is also at the end of the migration, commented out.
+Run this in the SQL Editor. It is also at the end of the first migration, commented out.
 
 ```sql
 insert into public.admin_users (user_id, role)
@@ -47,9 +51,10 @@ Authentication → URL Configuration:
 In Vercel → Settings → Environment Variables, add every name from `.env.example` for Production, then redeploy
 (`NEXT_PUBLIC_*` values are fixed at build time). For local work, put the same names in `.env.local`.
 
-- `NEXT_PUBLIC_SITE_URL` must be `https://www.northstackgh.tech`, with `www`. With the apex domain, every brief is refused.
+- `NEXT_PUBLIC_SITE_URL` should be `https://www.northstackgh.tech`. The contact form accepts posts from it with and without `www`.
 - `SUPABASE_SECRET_KEY`, `BREVO_API_KEY` and `QUOTE_IP_SALT` are secrets. Mark them as sensitive.
-- Preview deployments have their own address, so their contact form is refused and shows the WhatsApp/email handoff.
+- Preview deployments can save briefs from their own Vercel address if you also add the variables for Preview and keep
+  **Automatically expose System Environment Variables** on. With the same Supabase project, those briefs land in the real inbox.
 
 ## 8. Authenticate the Brevo domain
 
@@ -65,9 +70,10 @@ addresses, turn that off: Vercel has no fixed address.
 
 ## Good to know
 
-- **`NS-Q-0000` is never a real brief.** It is shown to submissions dropped as spam: the hidden field was filled in, the
-  form was sent within 3 seconds, or the sender's clock is wrong by hours. If a client quotes it, ask them to send the brief again on WhatsApp.
-  Vercel logs show `[quote] dropped as spam` with the reason.
+- **Dropped as spam:** a brief sent within 3 seconds, or with the hidden field filled in, is not saved. The sender sees the
+  success message without a reference, and Vercel logs show `[quote] dropped as spam` with the reason.
+- **Flagged, not dropped:** a brief whose form timer is missing or over 6 hours is saved. It shows "Spam signals" in the
+  inbox, and `slow_or_missing_timer` in the `spam_signals` column.
 - **Rate limit:** a connection with more than 3 saved briefs in 10 minutes, or more than 10 in a day, is refused.
 - **Add another admin:** create the user (step 3), then run step 4 with their email and `'admin'`.
 - **Remove an admin:** `delete from public.admin_users where user_id = '…';` takes effect on their next request.

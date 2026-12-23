@@ -10,6 +10,10 @@ import { openInquiry } from '@/lib/inquiries-server'
 
 export const metadata: Metadata = { title: 'Inquiry' }
 
+const SIGNAL_LABELS: Record<string, string> = {
+  slow_or_missing_timer: 'Form timer was missing or over 6 hours',
+}
+
 type Props = { params: Promise<{ id: string }> }
 
 function Chips({ items }: { items: string[] }) {
@@ -59,6 +63,7 @@ export default async function InquiryPage({ params }: Props) {
   if (!inquiry) notFound()
 
   const now = new Date().getTime()
+  const signals = inquiry.spam_signals.map((signal) => SIGNAL_LABELS[signal] ?? signal).join(', ')
   const fields: Array<[label: string, value: ReactNode, full?: boolean]> = [
     ['Services', <Chips key="services" items={inquiry.services} />, true],
     ['Features', <Chips key="features" items={inquiry.features} />, true],
@@ -74,6 +79,7 @@ export default async function InquiryPage({ params }: Props) {
     ['Sent from', inquiry.source_path],
     ['Received', <Received key="received" iso={inquiry.created_at} now={now} />],
     ['Last updated', <Received key="updated" iso={inquiry.updated_at} now={now} />],
+    ...(signals ? [['Spam signals', signals, true] as [string, ReactNode, boolean]] : []),
   ]
 
   return (

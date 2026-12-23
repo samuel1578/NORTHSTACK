@@ -129,12 +129,13 @@ export function formatBrief(brief: QuoteBrief, reference = ''): string {
 export type QuoteSubmission = QuoteBrief & {
   /** Honeypot: people never see this field, so it must stay empty. */
   company_site: string
-  /** When the visitor opened the form (ms). */
-  startedAt: number
+  /** How long the form was open (ms), measured in the browser without using its clock. */
+  elapsedMs: number
 }
 
 export type SubmitResult =
-  | { ok: true; channel: 'saved'; reference: string }
+  /** `reference` is null when the server accepted the brief without issuing one. */
+  | { ok: true; channel: 'saved'; reference: string | null }
   | { ok: false; reason: 'rate_limited' | 'invalid' | 'network' | 'server'; errors?: BriefErrors }
 
 const SUBMIT_TIMEOUT_MS = 15_000
@@ -162,8 +163,9 @@ export async function submitBrief(submission: QuoteSubmission): Promise<SubmitRe
   if (response.status === 429) return { ok: false, reason: 'rate_limited' }
 
   const body: { reference?: unknown; errors?: unknown } | null = await response.json().catch(() => null)
-  if (response.status === 201 && typeof body?.reference === 'string') {
-    return { ok: true, channel: 'saved', reference: body.reference }
+  const reference = body?.reference
+  if (response.status === 201 && (typeof reference === 'string' || reference === null)) {
+    return { ok: true, channel: 'saved', reference }
   }
   const errors = response.status === 422 ? readErrors(body?.errors) : null
   return errors ? { ok: false, reason: 'invalid', errors } : { ok: false, reason: 'server' }

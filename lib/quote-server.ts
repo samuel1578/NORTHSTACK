@@ -17,11 +17,8 @@ export const MAX_BODY_BYTES = 16 * 1024
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 const MIN_FILL_MS = 3000
-const MAX_FILL_MS = 2 * 60 * MINUTE
+const MAX_FILL_MS = 6 * 60 * MINUTE
 const EMAIL_MAX = 254
-
-/** Given to submissions that fail a spam check. The sequence starts at 1, so it never names a real brief. */
-export const FAKE_REFERENCE = 'NS-Q-0000'
 
 export type NewQuoteRow = {
   services: string[]
@@ -37,6 +34,7 @@ export type NewQuoteRow = {
   reply_by: string
   ip_hash: string | null
   user_agent: string | null
+  spam_signals: string[]
 }
 
 export type EmailStatus = { notified_at: string | null; confirmation_sent_at: string | null; email_error: string | null }
@@ -53,6 +51,7 @@ export type QuoteHandlerDeps = {
   mailer: (message: EmailMessage) => Promise<SendResult>
   now: () => number
   salt: string
+  /** Exact origins, compared as whole strings. */
   allowedOrigins: string[]
   siteUrl: string
   /** Read when the email is sent, so a missing setting cannot fail the request. */
@@ -108,14 +107,16 @@ function serverErrors(brief: QuoteBrief): BriefErrors {
   return errors
 }
 
-/** Why this looks automated, or null when it looks like a person. */
-export function spamReason(input: Record<string, unknown>, now: number) {
-  if (input.company_site) return 'honeypot'
-  if (typeof input.startedAt !== 'number' || !Number.isFinite(input.startedAt)) return 'no_timestamp'
-  const elapsed = now - input.startedAt
-  if (elapsed < MIN_FILL_MS) return 'too_fast'
-  if (elapsed >= MAX_FILL_MS) return 'stale'
-  return null
+/**
+ * `drop` names a sure sign of a bot: the brief is not saved. `signals` are only suspicious: the brief is saved
+ * and flagged, so an odd timer never costs a real lead.
+ */
+export function checkSpam(input: Record<string, unknown>): { drop: 'honeypot' | 'too_fast' | null; signals: string[] } {
+  const { company_site: honeypot, elapsedMs } = input
+  if (honeypot) return { drop: 'honeypot', signals: [] }
+  if (typeof elapsedMs === 'number' && elapsedMs < MIN_FILL_MS) return { drop: 'too_fast', signals: [] }
+  const plausible = Number.isInteger(elapsedMs) && (elapsedMs as number) <= MAX_FILL_MS
+  return { drop: null, signals: plausible ? [] : ['slow_or_missing_timer'] }
 }
 
 /** `counts` are the briefs already saved from one address. */
@@ -224,11 +225,11 @@ export function createQuoteHandler(deps: QuoteHandlerDeps) {
     const input = parseObject(text)
     if (!input) return json(400, { error: 'bad_request' })
 
-    const spam = spamReason(input, now())
-    if (spam) {
-      // Looks like success to a bot. The reason is logged so false positives can be spotted.
-      console.warn('[quote] dropped as spam', { reason: spam })
-      return json(201, { reference: FAKE_REFERENCE })
+    const spam = checkSpam(input)
+    if (spam.drop) {
+      // Looks like success, but with no reference: none was issued. The reason is logged to spot false positives.
+      console.warn('[quote] dropped as spam', { reason: spam.drop })
+      return json(201, { reference: null })
     }
 
     try {
@@ -255,6 +256,7 @@ export function createQuoteHandler(deps: QuoteHandlerDeps) {
         reply_by: brief.replyBy,
         ip_hash: ipHash,
         user_agent: line(request.headers.get('user-agent'), 300) || null,
+        spam_signals: spam.signals,
       })
       deps.defer(() => sendEmails({ ...brief, whatsapp, id, reference }))
       return json(201, { reference })
