@@ -152,6 +152,28 @@ a.admin-stat:hover { border-color:var(--fg); }
 .admin-notes-save { margin-top:12px; }
 @media (max-width:800px) { .admin-side-foot { flex-direction:row; justify-content:space-between; align-items:center; } .admin-side-note { margin-top:0; } .admin-details { grid-template-columns:1fr; } }
 
+/* ---------- Admin visitors ---------- */
+.admin-filters { display:flex; flex-wrap:wrap; gap:0 28px; margin-bottom:16px; }
+.admin-totals { grid-template-columns:repeat(3,1fr); margin:0 0 20px; }
+.admin-totals .admin-stat { flex-direction:column-reverse; }
+.admin-totals dt { font:10px var(--mono); text-transform:uppercase; color:var(--admin-muted); }
+.admin-totals dd { margin:0; font-size:3rem; line-height:1; font-weight:500; }
+.admin-breakdowns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:40px; }
+.admin-note-lead { margin:-12px 0 20px; }
+/* Paths, addresses and names keep their own capitals. */
+.admin-table .admin-raw { text-transform:none; overflow-wrap:anywhere; }
+@media (max-width:800px) { .admin-totals { grid-template-columns:1fr 1fr; } .admin-totals dd { font-size:2.3rem; } }
+
+/* ---------- Privacy ---------- */
+.footer-links { flex-wrap:wrap; }
+.privacy { max-width:760px; padding:64px 0 100px; font-size:17px; line-height:1.6; }
+.privacy section { margin-top:56px; }
+.privacy h2 { margin:0 0 16px; font-size:clamp(1.5rem,2.4vw,2.1rem); line-height:1.1; letter-spacing:-.04em; font-weight:500; }
+.privacy p { margin:0 0 16px; }
+.privacy ul { margin:0 0 16px; padding-left:20px; }
+.privacy li { margin-bottom:8px; }
+.privacy a { text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+
 /* ---------- Project accent (Sprint 6) ---------- */
 /* --project-accent is the raw brand colour: decoration only. Text uses the contrast-safe variant for the theme. */
 .case-study { --project-accent-text:var(--project-accent-text-dark); }

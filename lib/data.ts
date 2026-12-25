@@ -76,6 +76,7 @@ export type AdminNavItem = readonly [label: string, href: string, state: 'live' 
 export const adminNav: AdminNavItem[] = [
   ['Overview', '/admin', 'live'],
   ['Inquiries', '/admin/inquiries', 'live'],
+  ['Visitors', '/admin/visitors', 'live'],
   ['Projects', '/admin/projects', 'preview'],
   ['Media Library', '/admin/media', 'preview'],
   ['Taxonomy', '/admin/taxonomy', 'preview'],

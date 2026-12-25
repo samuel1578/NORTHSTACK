@@ -1,16 +1,19 @@
-# Supabase setup: admin login, contact form and inquiries
+# Supabase setup: admin login, contact form, inquiries and visitors
 
 Do these in order. Until they are done the public site works as before: the contact form cannot save, so it offers
 WhatsApp, email and copy instead.
 
 ## 1. Apply the migrations
 
-Supabase → SQL Editor → New query. Paste and run each file, in this order. Running one twice is harmless.
+Supabase → SQL Editor → New query. Paste and run each file once, in this order. Running the first two
+again is harmless; the third stops with "already exists" and changes nothing.
 
 1. `supabase/migrations/20261223120000_admin_and_quote_requests.sql`
 2. `supabase/migrations/20261223150000_quote_spam_signals.sql`
+3. `supabase/migrations/20261225150000_visit_events.sql`
 
-Apply both before deploying: the contact form and the inbox use every column.
+Apply all three before deploying: the contact form, the inbox and **Visitors** use every column. The third also turns on
+`pg_cron` and schedules two daily clean-up jobs, which the `/privacy` page promises.
 
 ## 2. Turn off public sign-ups
 
@@ -38,6 +41,8 @@ Check it with `select * from public.admin_users;`. It must show one row.
 
 Paste all of `supabase/tests/quote_requests_rls.sql` into the SQL Editor and run it. The result must read
 `ALL TESTS PASSED`. It is rolled back, so nothing is left behind, not even used-up reference numbers.
+
+Then do the same with `supabase/tests/visit_events_rls.sql`.
 
 ## 6. Set the auth URLs
 
@@ -67,6 +72,21 @@ addresses, turn that off: Vercel has no fixed address.
 1. Send a brief from `/contact`, taking longer than 3 seconds. You should see an `NS-Q-…` reference.
 2. Sign in at `/admin/login` and open **Inquiries**. The brief is there in bold.
 3. Open it. **Email delivery** shows what was sent, or the reason it failed.
+
+4. Open a public page on the live site, then **Visitors** in the admin. Your visit is under Recent activity.
+
+## Visitor logging
+
+There is nothing to set: it uses the Supabase variables above and Vercel's own `VERCEL_ENV`.
+
+- **Where it runs:** production and preview deployments. Local development logs nothing. `VERCEL_ENV` reaches the code only
+  while **Automatically expose System Environment Variables** is on (Vercel → Settings → Environment Variables).
+- **If a Supabase variable is missing or the database is down:** visits are skipped and pages work as usual. Failed saves show
+  in the Vercel logs as `[visits] … failed` with an error code, never an address.
+- **Clean-up:** IP addresses are erased after 30 days and records deleted after 90, by jobs that run daily at 02:15 and 02:30 UTC.
+  Check them with `select jobname, schedule, active from cron.job;` and their runs with
+  `select * from cron.job_run_details order by start_time desc limit 10;`.
+- **To stop logging:** there is no switch. Remove the third matcher in `proxy.ts` and `<VisitBeacon />` in `app/layout.tsx`.
 
 ## Good to know
 

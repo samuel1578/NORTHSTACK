@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { defaultTitle, openGraphDefaults, site } from '@/lib/site'
 import { themeInitScript } from '@/lib/theme'
 import { RevealObserver } from '@/components/public/reveal-observer'
+import { VisitBeacon } from '@/components/public/visit-beacon'
 import './globals.css'
 
 const sans = Space_Grotesk({
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         {children}
         <RevealObserver />
+        <VisitBeacon />
         <Analytics />
       </body>
     </html>

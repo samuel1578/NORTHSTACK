@@ -12,6 +12,7 @@ import {
   type BriefErrors,
   type QuoteBrief,
 } from '@/lib/quote'
+import { contentType, forwardedFor, json, line, logFailureAs, parseObject, readBody } from '@/lib/request-server'
 
 export const MAX_BODY_BYTES = 16 * 1024
 const MINUTE = 60_000
@@ -61,14 +62,6 @@ export type QuoteHandlerDeps = {
 }
 
 /* ---------- Pure rules ---------- */
-
-/** One line of text: control characters and runs of whitespace become a single space. */
-function line(value: unknown, max = Infinity): string {
-  if (typeof value !== 'string') return ''
-  const flat = value.replace(/[\p{Cc}\s]+/gu, ' ').trim()
-  // toWellFormed: a cap can cut an emoji in half, and Postgres rejects the leftover half.
-  return flat.slice(0, max).toWellFormed().trim()
-}
 
 /** Text that keeps its line breaks. Not cut to length: validateBrief reports text that is too long. */
 function paragraphs(value: unknown): string {
@@ -127,48 +120,12 @@ export function rateLimitDecision(counts: { tenMinutes: number; day: number }): 
 export const hashIp = (ip: string, salt: string) => createHash('sha256').update(ip + salt).digest('hex')
 
 function clientIp(headers: Headers): string | null {
-  return headers.get('x-forwarded-for')?.split(',')[0].trim() || headers.get('x-real-ip')?.trim() || null
+  return forwardedFor(headers) || headers.get('x-real-ip')?.trim() || null
 }
 
 /* ---------- Request handling ---------- */
 
-const json = (status: number, body: Record<string, unknown>) =>
-  Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
-
-/** Error codes only. Database messages can quote the row, which holds personal data. */
-export function logFailure(step: string, error: unknown) {
-  const { code, name } = (error ?? {}) as { code?: unknown; name?: unknown }
-  console.error(`[quote] ${step} failed`, { code: String(code || name || 'unknown') })
-}
-
-/** The body as text, or null once it passes the limit (the header can be missing or wrong). */
-async function readBody(request: Request): Promise<string | null> {
-  if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) return null
-  if (!request.body) return ''
-  const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
-  let size = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    size += value.byteLength
-    if (size > MAX_BODY_BYTES) {
-      await reader.cancel()
-      return null
-    }
-    chunks.push(value)
-  }
-  return Buffer.concat(chunks).toString('utf8')
-}
-
-function parseObject(text: string): Record<string, unknown> | null {
-  try {
-    const value: unknown = JSON.parse(text)
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
-  } catch {
-    return null
-  }
-}
+export const logFailure = (step: string, error: unknown) => logFailureAs('quote', step, error)
 
 export function createQuoteHandler(deps: QuoteHandlerDeps) {
   const { db, now, salt } = deps
@@ -213,10 +170,9 @@ export function createQuoteHandler(deps: QuoteHandlerDeps) {
 
   return async function handleQuote(request: Request): Promise<Response> {
     if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' })
-    const type = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
-    if (type !== 'application/json') return json(415, { error: 'unsupported_media_type' })
+    if (contentType(request) !== 'application/json') return json(415, { error: 'unsupported_media_type' })
 
-    const text = await readBody(request)
+    const text = await readBody(request, MAX_BODY_BYTES)
     if (text === null) return json(413, { error: 'too_large' })
 
     const origin = request.headers.get('origin')

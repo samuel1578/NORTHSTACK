@@ -384,19 +384,18 @@ export function ArchiveFooter() {
         </span>
         <p>NorthStack Collective is an independent practice working between product design, engineering, and systems thinking.</p>
       </div>
-      {links.length > 0 && (
-        <div className="footer-links">
-          {links.map((link) => (
-            <a
-              key={link.key}
-              href={link.href}
-              {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            >
-              {link.label} <ArrowUpRight size={13} aria-hidden="true" />
-            </a>
-          ))}
-        </div>
-      )}
+      <div className="footer-links">
+        {links.map((link) => (
+          <a
+            key={link.key}
+            href={link.href}
+            {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          >
+            {link.label} <ArrowUpRight size={13} aria-hidden="true" />
+          </a>
+        ))}
+        <Link href="/privacy">Privacy</Link>
+      </div>
     </footer>
   )
 }
