@@ -729,3 +729,93 @@ textarea.brief-input { min-height:150px; resize:vertical; }
   .contact-wa-bar .contact-btn { width:100%; }
   body:has(.contact-wa-bar) { padding-bottom:calc(69px + env(safe-area-inset-bottom)); }
 }
+
+/* ---------- Client proposals (/proposals/<slug>, unlisted) ---------- */
+/* Built on the contact page's sections, buttons and form fields. */
+.proposal-heading h1 { max-width:1100px; font-size:clamp(2.7rem,7vw,7rem); line-height:.92; overflow-wrap:break-word; }
+.proposal-anchor { scroll-margin-top:var(--header-h); }
+.proposal-intro { margin-top:28px; }
+.proposal-h3 { margin:0; font-size:clamp(1.4rem,2.2vw,2rem); line-height:1.1; letter-spacing:-.04em; font-weight:500; }
+.proposal-banner { margin:36px 0 0; padding:14px 18px; background:var(--accent); color:var(--accent-ink); font-size:12px; text-align:center; }
+.proposal-commitments { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.9fr); gap:28px 6vw; margin-top:64px; }
+.proposal-commitments .brief-intro { margin-top:14px; }
+.proposal-commitments dl { margin:0; border-top:1px solid var(--line); }
+.proposal-commitments dl div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.7fr); gap:6px 24px; padding:18px 0; border-bottom:1px solid var(--line); }
+.proposal-commitments dt { font-size:17px; font-weight:500; line-height:1.4; }
+.proposal-commitments dd { margin:0; color:var(--muted); font-size:16px; line-height:1.5; }
+.proposal-scope { margin-top:72px; }
+.proposal-cards { list-style:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr)); gap:14px; margin:24px 0 0; padding:0; }
+.proposal-cards > li { padding:22px; border:1px solid var(--line); }
+.proposal-cards h4 { margin:0 0 14px; font-size:18px; font-weight:500; line-height:1.2; }
+.proposal-cards ul { list-style:disc; margin:0; padding-left:17px; color:var(--muted); font-size:15px; line-height:1.45; }
+.proposal-cards ul li + li { margin-top:7px; }
+.proposal-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:10px 28px; margin-top:48px; padding:24px 0; border-block:1px solid var(--line); }
+.proposal-price strong { font-size:clamp(2rem,4vw,3.4rem); font-weight:500; line-height:1; letter-spacing:-.05em; }
+.proposal-price p { flex:1 1 260px; max-width:520px; margin:0; color:var(--muted); font-size:15px; line-height:1.5; }
+.proposal-cta { margin-top:40px; }
+.proposal-steps { counter-reset:step; list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:28px 24px; margin:44px 0 0; padding:0; }
+.proposal-steps li { counter-increment:step; padding-top:16px; border-top:1px solid var(--fg); }
+.proposal-steps li::before { content:counter(step); font:12px var(--mono); color:var(--muted); }
+.proposal-steps h3 { margin:12px 0 8px; font-size:20px; font-weight:500; }
+.proposal-steps p { margin:0; color:var(--muted); font-size:15px; line-height:1.5; }
+
+.proposal-intake { max-width:900px; margin-top:44px; }
+.proposal-tabs { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); grid-auto-flow:column; margin-bottom:26px; border:1px solid var(--line); }
+.proposal-tabs button { display:flex; flex-direction:column; gap:6px; min-height:64px; padding:14px 18px; border:0; background:transparent; color:var(--muted); font-size:17px; line-height:1.2; text-align:left; cursor:pointer; }
+.proposal-tabs button:hover { color:var(--fg); }
+.proposal-tabs button[aria-selected='true'] { background:var(--accent); color:var(--accent-ink); }
+.proposal-form-status { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 20px; padding-bottom:16px; color:var(--muted); }
+/* Native date, select and checkbox controls follow the theme. */
+.proposal-intake { color-scheme:dark; }
+:root[data-theme='light'] .proposal-intake { color-scheme:light; }
+.proposal-intake .brief-label { font-size:11px; line-height:1.4; }
+.proposal-choice { position:relative; display:inline-flex; align-items:center; padding-block:10px; line-height:1.3; }
+.proposal-choice input { position:absolute; inset:0; margin:0; opacity:0; cursor:pointer; }
+.proposal-choice:has(:checked) { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.proposal-choice:has(:focus-visible) { outline:2px solid var(--fg); outline-offset:3px; }
+.proposal-choice:has([aria-invalid='true']):not(:has(:checked)) { border-color:var(--danger); }
+.proposal-consent { display:flex; align-items:flex-start; gap:14px; padding:16px 18px; border:1px solid var(--line); font-size:16px; line-height:1.45; cursor:pointer; }
+.proposal-consent input { flex:none; width:22px; height:22px; margin:0; accent-color:var(--accent); }
+.proposal-consent:has([aria-invalid='true']) { border-color:var(--danger); }
+.proposal-rows { display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+.proposal-row { display:grid; align-items:center; gap:8px; width:100%; }
+.proposal-row.is-plan { grid-template-columns:minmax(0,1fr) minmax(0,110px) minmax(0,110px) 44px; }
+.proposal-row.is-sortable { grid-template-columns:18px minmax(0,1fr) 44px 44px 44px; }
+.proposal-icon { display:inline-flex; align-items:center; justify-content:center; flex:none; width:44px; height:44px; padding:0; border:1px solid var(--line); background:transparent; cursor:pointer; }
+.proposal-icon:hover:not(:disabled) { border-color:var(--fg); }
+.proposal-icon:disabled { opacity:.35; cursor:default; }
+.proposal-file { font-size:14px; }
+.proposal-file::file-selector-button { margin-right:12px; padding:6px 12px; border:1px solid var(--fg); background:transparent; color:var(--fg); font:inherit; cursor:pointer; }
+.proposal-file-chosen { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:8px 8px 8px 14px; border:1px solid var(--line); background:var(--soft); overflow-wrap:anywhere; }
+.proposal-hint { margin:0; color:var(--muted); font-size:13px; line-height:1.5; }
+.proposal-hint a { text-decoration:underline; text-underline-offset:3px; }
+.proposal-status { margin:0; font-size:16px; }
+.proposal-submit { display:flex; flex-wrap:wrap; align-items:center; gap:16px 24px; padding-top:26px; border-top:1px solid var(--line); }
+.proposal-submit .proposal-hint { flex:1 1 300px; }
+
+/* Notes: above content, below the mobile menu (z 30). */
+.proposal-notes-trigger { position:fixed; z-index:25; right:24px; bottom:calc(24px + env(safe-area-inset-bottom)); box-shadow:0 0 0 4px var(--bg); }
+.proposal-notes-trigger[hidden],.proposal-notes[hidden] { display:none; }
+.proposal-notes { position:fixed; z-index:25; top:var(--header-h); right:0; bottom:0; display:flex; flex-direction:column; width:min(400px,100vw); border-left:1px solid var(--line); background:var(--bg); }
+.proposal-notes-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 20px; border-bottom:1px solid var(--line); }
+.proposal-notes-head h2 { margin:0; font-size:20px; font-weight:500; }
+.proposal-notes-body { flex:1; display:flex; flex-direction:column; gap:16px; min-height:0; padding:18px 20px; overflow-y:auto; }
+.proposal-notes-body .brief-field { flex:1 0 auto; }
+.proposal-notes-body textarea { flex:1; min-height:96px; }
+.proposal-notes-foot { display:flex; flex-wrap:wrap; gap:8px; padding:14px 20px calc(14px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
+.proposal-notes-foot .proposal-hint { flex:1 0 100%; }
+.proposal-notes-foot .contact-btn { flex:1; min-height:44px; padding:0 10px; }
+
+@media (max-width:800px) {
+  .proposal-commitments { grid-template-columns:1fr; margin-top:48px; }
+  .proposal-commitments dl div { grid-template-columns:1fr; }
+  .proposal-scope { margin-top:52px; }
+  .proposal-tabs button { padding:12px; font-size:15px; }
+  .proposal-row.is-plan { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px; }
+  .proposal-row.is-plan > :first-child { grid-column:1 / -1; }
+  .proposal-row.is-sortable { grid-template-columns:repeat(3,44px) 1fr; }
+  .proposal-row.is-sortable > .mono { display:none; }
+  .proposal-row.is-sortable > input { grid-column:1 / -1; }
+  .proposal-submit .contact-btn { width:100%; }
+  .proposal-notes-trigger { right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); }
+}

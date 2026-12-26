@@ -70,6 +70,20 @@ export default function Privacy() {
         </section>
 
         <section>
+          <h2>When you answer a proposal form</h2>
+          <p>If we send you a proposal page and you use its forms, we store:</p>
+          <ul>
+            <li>your answers, including any contact details in them, and the files you choose to upload</li>
+            <li>your browser details, and a scrambled (hashed) form of your IP address that we use to limit repeat messages</li>
+          </ul>
+          <p>
+            We use this to prepare your quote and plan the work. Files are kept in private storage. Drafts, meeting notes and your
+            last reference number stay in your browser and are not sent to us. We have not set a fixed deletion date for
+            submitted answers. Contact us if you want yours removed.
+          </p>
+        </section>
+
+        <section>
           <h2>Your theme choice</h2>
           <p>If you pick a light, dark or system theme, your browser remembers it on your device. It is not sent to us.</p>
         </section>
@@ -81,11 +95,11 @@ export default function Privacy() {
               <strong>Vercel</strong> hosts this site and provides the analytics above.
             </li>
             <li>
-              <strong>Supabase</strong> stores our visit log and the briefs you send.
+              <strong>Supabase</strong> stores our visit log, the briefs you send, and proposal answers and files.
             </li>
             <li>
               <strong>Brevo</strong> delivers the emails about your brief: one to us, and a confirmation to you if you give an
-              email address.
+              email address. It also sends us your proposal answers.
             </li>
           </ul>
           <p>These companies may handle data outside {site.country}.</p>

@@ -1,5 +1,6 @@
 import type { QuoteBrief } from '@/lib/quote'
 import { contactClientUrl } from '@/lib/inquiries'
+import { FORMS, answerRows, type Answers, type FileInfo, type ProjectType } from '@/lib/proposal-forms'
 import { site, whatsappUrl } from '@/lib/site'
 
 export type EmailBrief = QuoteBrief & { id: string; reference: string }
@@ -104,6 +105,27 @@ export function clientConfirmation(brief: EmailBrief): EmailContent {
       ],
       links: whatsapp ? [{ label: 'Continue on WhatsApp', href: whatsapp }] : [],
       footer: `You got this because this address was entered on the ${site.shortName} contact form. If that wasn't you, ignore it.`,
+    }),
+  }
+}
+
+/** To the studio: every answer from one proposal form. */
+export function proposalNotification(submission: {
+  id: string
+  reference: string
+  type: ProjectType
+  answers: Answers
+  files: FileInfo[]
+}): EmailContent {
+  const { short, title } = FORMS[submission.type]
+  return {
+    subject: `Proposal answers ${submission.reference} — ${short}: ${title}`,
+    ...layout({
+      heading: `Proposal answers ${submission.reference}`,
+      intro: [`${short}: ${title}.`],
+      rows: [...answerRows(submission.type, submission.answers), ['Files', submission.files.map((file) => file.name).join('\n')]],
+      links: [],
+      footer: `Files are in Supabase Storage, bucket proposal-files, in the folder named ${submission.id}.`,
     }),
   }
 }

@@ -88,6 +88,15 @@ There is nothing to set: it uses the Supabase variables above and Vercel's own `
   `select * from cron.job_run_details order by start_time desc limit 10;`.
 - **To stop logging:** there is no switch. Remove the third matcher in `proxy.ts` and `<VisitBeacon />` in `app/layout.tsx`.
 
+## Client proposals
+
+Unlisted pages at `/proposals/<slug>`, with content in `lib/proposals.ts`.
+
+1. Run `supabase/migrations/20261226120000_proposals.sql` in the SQL editor. It creates `proposal_submissions`,
+   `proposal_files` and the private `proposal-files` bucket.
+2. No new variables: the forms use the Supabase, Brevo, `QUOTE_NOTIFY_TO` and `QUOTE_IP_SALT` settings above.
+3. Answers arrive by email. They are also in Table Editor → `proposal_submissions`, with files in Storage → `proposal-files`.
+
 ## Good to know
 
 - **Dropped as spam:** a brief sent within 3 seconds, or with the hidden field filled in, is not saved. The sender sees the
